@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Vehicles.Dtos;
 using Adoroid.CarService.Application.Features.Vehicles.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Vehicles.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Commands.Update;
 
@@ -24,8 +24,7 @@ public class UpdateVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         if (isVehicleNotTemporary && currentUser.UserType == "company")
             return Response<VehicleDto>.Fail(BusinessExceptionMessages.VehicleIsNotTemporary);
 
-        vehicle.UpdatedDate = DateTime.UtcNow;
-        vehicle.UpdatedBy = Guid.Parse(currentUser.Id!);
+        vehicle.MarkAsUpdated(Guid.Parse(currentUser.Id!));
         vehicle.FuelTypeId = request.FuelTypeId;
         vehicle.SerialNumber = request.SerialNumber;
         vehicle.Engine = request.Engine;

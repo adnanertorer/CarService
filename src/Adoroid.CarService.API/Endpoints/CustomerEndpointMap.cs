@@ -6,9 +6,9 @@ using Adoroid.CarService.Application.Features.Customers.Dtos;
 using Adoroid.CarService.Application.Features.Customers.Queries.GetAllBasicInfos;
 using Adoroid.CarService.Application.Features.Customers.Queries.GetById;
 using Adoroid.CarService.Application.Features.Customers.Queries.GetList;
-using Adoroid.Core.Application.Requests;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -18,8 +18,8 @@ public static class CustomerEndpointMap
 
     public static IEndpointRouteBuilder CustomerEndpoint(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<CreateCustomerCommand, CustomerDto>(apiPath).RequireAuthorization();
-        builder.MinimalMediatrMapCommand<UpdateCustomerCommand, CustomerDto>(apiPath, "PUT").RequireAuthorization();
+        builder.MapPoseidonCommand<CreateCustomerCommand, CustomerDto>(apiPath).RequireAuthorization();
+        builder.MapPoseidonCommand<UpdateCustomerCommand, CustomerDto>(apiPath, "PUT").RequireAuthorization();
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {
             if (!Guid.TryParse(id, out var guid))

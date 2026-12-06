@@ -5,10 +5,10 @@ using Adoroid.CarService.Application.Features.Bookings.Commands.Update;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
 using Adoroid.CarService.Application.Features.Bookings.Qeries.GetTenantBookings;
 using Adoroid.CarService.Application.Features.Bookings.Qeries.GetByMobileUserIdQuery;
-using Adoroid.Core.Application.Requests;
+using Poseidon.Core.Application.Requests;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -17,10 +17,10 @@ public static class BookingEndpointsMap
     private const string apiPath = "/api/booking";
     public static IEndpointRouteBuilder MapBookingEndpoints(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<CreateBookingCommand, BookingDto>(apiPath, "POST").RequireAuthorization(policy =>
+        builder.MapPoseidonCommand<CreateBookingCommand, BookingDto>(apiPath, "POST").RequireAuthorization(policy =>
         policy.AddAuthenticationSchemes(["MobileUser"]).RequireAuthenticatedUser());
 
-        builder.MinimalMediatrMapCommand<ApproveBookingCommand, BookingDto>(apiPath, "PUT")
+        builder.MapPoseidonCommand<ApproveBookingCommand, BookingDto>(apiPath, "PUT")
             .RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>

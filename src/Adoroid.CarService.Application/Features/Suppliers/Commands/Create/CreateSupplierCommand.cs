@@ -5,8 +5,8 @@ using Adoroid.CarService.Application.Features.Suppliers.Dtos;
 using Adoroid.CarService.Application.Features.Suppliers.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Suppliers.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Suppliers.Commands.Create;
 
@@ -28,10 +28,7 @@ public class CreateSupplierCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
             Address = request.Address,
             Name = request.Name,
             ContactName = request.ContactName,
-            CreatedBy = Guid.Parse(currentUser.Id!),
             PhoneNumber = request.PhoneNumber,
-            IsDeleted = false,
-            CreatedDate = DateTime.UtcNow,
             TaxOffice = request.TaxOffice,  
             TaxNumber = request.TaxNumber,
             CityId = request.CityId,

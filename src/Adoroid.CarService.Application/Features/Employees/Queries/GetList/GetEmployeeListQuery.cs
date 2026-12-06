@@ -2,10 +2,10 @@
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Employees.Dtos;
 using Adoroid.CarService.Application.Features.Employees.MapperExtensions;
-using Adoroid.Core.Application.Requests;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Employees.Queries.GetList;
 

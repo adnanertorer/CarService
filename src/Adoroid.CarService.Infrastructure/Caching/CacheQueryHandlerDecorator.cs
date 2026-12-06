@@ -1,6 +1,6 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions.Caching;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Infrastructure.Caching;
 

@@ -5,8 +5,8 @@ using Adoroid.CarService.Application.Features.Employees.Dtos;
 using Adoroid.CarService.Application.Features.Employees.ExecptionMessages;
 using Adoroid.CarService.Application.Features.Employees.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Employees.Commands.Create;
 
@@ -25,14 +25,11 @@ public class CreateEmployeeCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         var employeeEntity = new Employee
         {
             Address = request.Address,
-            CreatedBy = Guid.Parse(currentUser.Id!),
             Email = request.Email,
             IsActive = request.IsActive,
-            IsDeleted = false,
             Name = request.Name,
             PhoneNumber = request.PhoneNumber,
             Surname = request.Surname,
-            CreatedDate = DateTime.UtcNow
         };
 
         var result = await unitOfWork.Employees.AddAsync(employeeEntity, cancellationToken);

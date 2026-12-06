@@ -1,5 +1,4 @@
-﻿using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create;
-using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create.Validators;
+﻿using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create.Validators;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Users.Queries.Login;
 using FluentValidation;
@@ -22,7 +21,7 @@ public static class CarServiceApplicationServiceCollection
         services.AddScoped<ICurrentUserProvider<Guid>>(provider => provider.GetRequiredService<CurrentUser>());
         services.AddScoped<ICurrentTenantProvider<Guid>>(provider => provider.GetRequiredService<CurrentUser>());
         services.AddPoseidonApplication(typeof(UserLoginQueryHandler).Assembly, typeof(RequestValidationBehavior<,>).Assembly);
-        services.AddScoped<IValidator<CreateClaimCommand>, CreateClaimCommandValidator>();
+        services.AddValidatorsFromAssemblyContaining<CreateClaimCommandValidator>();
 
         return services;
     }

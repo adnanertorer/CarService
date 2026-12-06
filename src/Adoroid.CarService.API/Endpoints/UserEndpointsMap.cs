@@ -7,8 +7,8 @@ using Adoroid.CarService.Application.Features.Users.Queries.GetRefreshToken;
 using Adoroid.CarService.Application.Features.Users.Queries.Login;
 using Adoroid.CarService.Application.Features.Users.Queries.Logout;
 using Adoroid.CarService.Application.Features.Users.Queries.ResetPassword;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -17,9 +17,9 @@ public static class UserEndpointsMap
     private const string apiPath = "/api/user";
     public static IEndpointRouteBuilder UserEndpoints(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login").WithTenantHeader();
-        builder.MinimalMediatrMapCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh").WithTenantHeader();
-        builder.MinimalMediatrMapCommand<CreateUserCommand, UserDto>(apiPath).WithTenantHeader();
+        builder.MapPoseidonCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login").WithTenantHeader();
+        builder.MapPoseidonCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh").WithTenantHeader();
+        builder.MapPoseidonCommand<CreateUserCommand, UserDto>(apiPath).WithTenantHeader();
 
         builder.MapPost(apiPath + "/create-company-user", async (CreateCompanyUserRequest request, IMediator mediator, CancellationToken cancellationToken) =>
         {

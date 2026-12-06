@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPoseidonApplication(this IServiceCollection services, params Assembly[] assemblies)
     {
-        services.AddSingleton<IMediator, Mediator>();
+        services.AddScoped<IMediator, Mediator>();
 
         var allTypes = assemblies.Distinct().SelectMany(a => a.GetTypes())
             .Where(t => t.IsClass && !t.IsAbstract);

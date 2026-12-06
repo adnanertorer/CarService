@@ -3,7 +3,7 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.MobileUsers.Dtos;
 using Adoroid.CarService.Persistence;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;

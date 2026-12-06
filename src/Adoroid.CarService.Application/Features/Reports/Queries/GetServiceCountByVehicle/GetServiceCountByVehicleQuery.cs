@@ -1,8 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Reports.Abstracts;
 using Adoroid.CarService.Application.Features.Reports.Dtos;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Reports.Queries.GetServiceCountByVehicle;
 

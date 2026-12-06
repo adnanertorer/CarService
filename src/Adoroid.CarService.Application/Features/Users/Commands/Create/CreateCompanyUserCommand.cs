@@ -8,22 +8,22 @@ using Adoroid.CarService.Application.Features.Users.Templates;
 using Adoroid.CarService.Domain.Entities;
 using MassTransit;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 using UserDto = Adoroid.CarService.Application.Features.Users.Dtos.UserDto;
 namespace Adoroid.CarService.Application.Features.Users.Commands.Create;
 
-public record CreateCompanyUserCommand(CreateUserDto CreateUserDto, CreateCompanyDto CreateCompanyDto) : IRequest<Core.Application.Wrappers.Response<UserDto>>;
+public record CreateCompanyUserCommand(CreateUserDto CreateUserDto, CreateCompanyDto CreateCompanyDto) : IRequest<Poseidon.Core.Application.Wrappers.Response<UserDto>>;
 
 public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelper aesEncryptionHelper,
-    ILogger<CreateCompanyUserCommandHandler> logger, IPublishEndpoint publishEndpoint) : IRequestHandler<CreateCompanyUserCommand, Core.Application.Wrappers.Response<UserDto>>
+    ILogger<CreateCompanyUserCommandHandler> logger, IPublishEndpoint publishEndpoint) : IRequestHandler<CreateCompanyUserCommand, Poseidon.Core.Application.Wrappers.Response<UserDto>>
 {
-    public async Task<Core.Application.Wrappers.Response<UserDto>> Handle(CreateCompanyUserCommand request, CancellationToken cancellationToken)
+    public async Task<Poseidon.Core.Application.Wrappers.Response<UserDto>> Handle(CreateCompanyUserCommand request, CancellationToken cancellationToken)
     {
         var userExist = await unitOfWork.Users.AnyUserWithEmailAndPhonenumber(request.CreateUserDto.Email,
             request.CreateUserDto.PhoneNumber, cancellationToken);
 
         if (userExist)
-            return Core.Application.Wrappers.Response<UserDto>.Fail(BusinessExceptionMessages.UserAlreadyExists);
+            return Poseidon.Core.Application.Wrappers.Response<UserDto>.Fail(BusinessExceptionMessages.UserAlreadyExists);
 
         var company = new Company
         {
@@ -84,7 +84,7 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
 
         await publishEndpoint.Publish(emailText, cancellationToken); */
 
-        return Core.Application.Wrappers.Response<UserDto>.Success(new UserDto
+        return Poseidon.Core.Application.Wrappers.Response<UserDto>.Success(new UserDto
         {
             Id = user.Id,
             TenantId = user.TenantId,

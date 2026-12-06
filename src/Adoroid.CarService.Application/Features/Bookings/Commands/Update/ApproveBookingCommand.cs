@@ -6,10 +6,9 @@ using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
 using Adoroid.CarService.Application.Features.Bookings.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Bookings.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Repositories;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Bookings.Commands.Update;
 

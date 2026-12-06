@@ -2,10 +2,10 @@
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.UserToCompanies.Dtos;
 using Adoroid.CarService.Application.Features.UserToCompanies.MappingExtensions;
-using Adoroid.Core.Application.Requests;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.UserToCompanies.Queries.GetList;
 
@@ -20,7 +20,7 @@ public class GetListUserToCompanyQueryHandler(IUnitOfWork unitOfWork)
         var query = unitOfWork.UserToCompanies.GetQueryable();
 
             var result = await query
-                .OrderByDescending(i => i.CreatedDate)
+                .OrderByDescending(i => i.CreatedAt)
                 .Select(i => i.FromEntity())
                 .ToPaginateAsync(request.PageRequest.PageIndex, request.PageRequest.PageSize, cancellationToken);
 

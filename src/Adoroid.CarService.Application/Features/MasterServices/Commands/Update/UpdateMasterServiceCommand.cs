@@ -5,9 +5,9 @@ using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.MasterServices.Dtos;
 using Adoroid.CarService.Application.Features.MasterServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MasterServices.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MasterServices.Commands.Update;
 
@@ -33,8 +33,7 @@ public class UpdateMasterServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentU
 
         entity.ServiceName = request.ServiceName;
         entity.OrderIndex = request.OrderIndex;
-        entity.UpdatedBy = Guid.Parse(currentUser.Id!);
-        entity.UpdatedDate = DateTime.UtcNow;
+        entity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

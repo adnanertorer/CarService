@@ -6,9 +6,9 @@ using Adoroid.CarService.Application.Features.MainServices.Dtos;
 using Adoroid.CarService.Application.Features.MainServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MainServices.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MainServices.Commands.Create;
 
@@ -28,9 +28,7 @@ public class CreateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
         {
             Cost = 0,
             MaterialCost = 0,
-            CreatedBy = Guid.Parse(currentUser.Id!),
             Description = request.Description,
-            CreatedDate = DateTime.UtcNow,
             ServiceDate = request.ServiceDate,
             VehicleId = request.VehicleId,
             ServiceStatus = (int)MainServiceStatusEnum.Opened,

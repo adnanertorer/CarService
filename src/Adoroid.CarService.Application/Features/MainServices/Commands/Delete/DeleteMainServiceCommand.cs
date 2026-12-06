@@ -2,9 +2,9 @@
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
 {
@@ -20,16 +20,12 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
             if (entity is null)
                 return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
-            entity.IsDeleted = true;
-            entity.DeletedBy = Guid.Parse(currentUser.Id!);
-            entity.DeletedDate = DateTime.UtcNow;
+            entity.SoftDelete(Guid.Parse(currentUser.Id!));
 
             var subServices = await unitOfWork.SubServices.GetListByMainServiceIdAsync(request.Id, false, cancellationToken);
             foreach(var item in subServices)
             {
-                item.IsDeleted = true;
-                item.DeletedBy = Guid.Parse(currentUser.Id!);
-                item.DeletedDate = DateTime.UtcNow;
+                item.SoftDelete(Guid.Parse(currentUser.Id!));
             }
 
             await unitOfWork.SaveChangesAsync(cancellationToken);

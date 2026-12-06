@@ -1,6 +1,6 @@
 ﻿using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.MobileUsers.Dtos;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Common.Abstractions.Auth;
 

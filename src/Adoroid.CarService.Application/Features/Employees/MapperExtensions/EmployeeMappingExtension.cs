@@ -25,7 +25,6 @@ public static class EmployeeMappingExtension
         return new Employee
         {
             Address = employee.Address,
-            TenantId = employee.TenantId,
             Email = employee.Email,
             Id = employee.Id,
             IsActive = employee.IsActive,

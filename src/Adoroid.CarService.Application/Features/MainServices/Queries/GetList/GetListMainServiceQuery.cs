@@ -3,10 +3,10 @@ using Adoroid.CarService.Application.Common.Dtos.Filters;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.MainServices.Dtos;
 using Adoroid.CarService.Application.Features.MainServices.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
 using Microsoft.EntityFrameworkCore;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MainServices.Queries.GetList;
 

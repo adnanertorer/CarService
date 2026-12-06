@@ -2,8 +2,8 @@
 using Adoroid.CarService.Application.Features.MasterServices.Dtos;
 using Adoroid.CarService.Application.Features.MasterServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MasterServices.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MasterServices.Queries.GetById;
 

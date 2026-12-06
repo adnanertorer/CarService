@@ -1,8 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Employees.ExecptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Employees.Commands.Delete;
 
@@ -17,9 +17,7 @@ public class DeleteEmployeeCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         if (employee is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
-        employee.DeletedDate = DateTime.UtcNow;
-        employee.DeletedBy = Guid.Parse(currentUser.Id!);
-        employee.IsDeleted = true;
+        employee.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

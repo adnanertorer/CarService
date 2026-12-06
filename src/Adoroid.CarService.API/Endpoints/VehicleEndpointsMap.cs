@@ -6,10 +6,10 @@ using Adoroid.CarService.Application.Features.Vehicles.Dtos;
 using Adoroid.CarService.Application.Features.Vehicles.Queries.GetById;
 using Adoroid.CarService.Application.Features.Vehicles.Queries.GetBySerialNumber;
 using Adoroid.CarService.Application.Features.Vehicles.Queries.GetList;
-using Adoroid.Core.Application.Requests;
+using Poseidon.Core.Application.Requests;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -22,17 +22,17 @@ public static class VehicleEndpointsMap
     {
         var schemes = new[] { JwtBearerDefaults.AuthenticationScheme, mobileUserScheme };
 
-        builder.MinimalMediatrMapCommand<CreateVehicleCommand, VehicleDto>(apiPath)
+        builder.MapPoseidonCommand<CreateVehicleCommand, VehicleDto>(apiPath)
             .RequireAuthorization(policy =>
                 policy.AddAuthenticationSchemes(schemes).RequireAuthenticatedUser()
             );
 
-        builder.MinimalMediatrMapCommand<AssignVehicleToUserCommand, VehicleDto>(apiPath + "/assing-vehicle", "POST")
+        builder.MapPoseidonCommand<AssignVehicleToUserCommand, VehicleDto>(apiPath + "/assing-vehicle", "POST")
             .RequireAuthorization(policy =>
                 policy.AddAuthenticationSchemes([mobileUserScheme]).RequireAuthenticatedUser()
             );
 
-        builder.MinimalMediatrMapCommand<UpdateVehicleCommand, VehicleDto>(apiPath, "PUT").RequireAuthorization(policy =>
+        builder.MapPoseidonCommand<UpdateVehicleCommand, VehicleDto>(apiPath, "PUT").RequireAuthorization(policy =>
         policy.AddAuthenticationSchemes(schemes).RequireAuthenticatedUser());
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>

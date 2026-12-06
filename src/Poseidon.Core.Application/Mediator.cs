@@ -9,11 +9,9 @@ public class Mediator(IServiceProvider serviceProvider) : IMediator
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        using var scope = serviceProvider.CreateScope();
-        var scopedProvider = scope.ServiceProvider;
 
-        var handler = GetHandler<TRequest, TResponse>(scopedProvider);
-        var behaviors = GetBehaviors<TRequest, TResponse>(scopedProvider);
+        var handler = GetHandler<TRequest, TResponse>(serviceProvider);
+        var behaviors = GetBehaviors<TRequest, TResponse>(serviceProvider);
 
         Func<Task<TResponse>> handlerInvocation = () => handler.Handle(request, cancellationToken);
 

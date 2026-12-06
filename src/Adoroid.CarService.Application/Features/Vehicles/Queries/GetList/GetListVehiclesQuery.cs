@@ -1,9 +1,9 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Features.Vehicles.Dtos;
-using Adoroid.Core.Application.Requests;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Queries.GetList;
 

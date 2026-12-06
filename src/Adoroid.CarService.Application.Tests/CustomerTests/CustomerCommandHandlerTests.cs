@@ -6,6 +6,7 @@ using Adoroid.CarService.Application.Features.Customers.Queries.GetById;
 using Adoroid.CarService.Application.Features.Customers.Queries.GetList;
 using Adoroid.CarService.Application.Tests.Data;
 using Adoroid.CarService.Application.Tests.Helpers;
+using Adoroid.CarService.Domain.Entities;
 using Adoroid.CarService.Persistence;
 using Adoroid.CarService.Persistence.Repositories;
 using FluentAssertions;
@@ -38,6 +39,9 @@ public class CustomerCommandHandlerTests : IDisposable
         userProvider.SetupGet(provider => provider.UserId).Returns(UserData.User.Id);
 
         _dbContext = new CarServiceDbContext(optionsBuilder.Options, tenantProvider.Object);
+        _dbContext.Cities.Add(new City { Id = 41, Name = "Kocaeli" });
+        _dbContext.Districts.Add(new District { Id = 409, CityId = 41, Name = "İzmit", CityName = "Kocaeli" });
+        _dbContext.SaveChanges();
         _unitOfWork = new UnitOfWork(_dbContext, userProvider.Object, tenantProvider.Object);
 
         var currentUser = CurrentUserMockHelper.Create(userId).Object;
@@ -215,7 +219,7 @@ public class CustomerCommandHandlerTests : IDisposable
         result.Succeeded.Should().BeTrue();
         result.Data.Should().NotBeNull();
 
-        var getListCommand = new GetCustomerListQuery(new Core.Application.Requests.PageRequest { IsAllItems = false,
+        var getListCommand = new GetCustomerListQuery(new Poseidon.Core.Application.Requests.PageRequest { IsAllItems = false,
         PageIndex = 0, PageSize = 10}, "John");
 
         //Act

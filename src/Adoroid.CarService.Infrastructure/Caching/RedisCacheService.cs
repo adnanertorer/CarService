@@ -18,7 +18,7 @@ public class RedisCacheService : ICacheService
     public async Task<T?> GetAsync<T>(string key)
     {
         var value = await _db.StringGetAsync(key);
-        return value.HasValue ? JsonSerializer.Deserialize<T>(value!) : default;
+        return value.HasValue ? JsonSerializer.Deserialize<T>(value.ToString()) : default;
     }
 
     public async Task<string?> GetStringAsync(string key)
@@ -51,7 +51,7 @@ public class RedisCacheService : ICacheService
     public async Task<T?> HashGetAsync<T>(string key, string field)
     {
         var value = await _db.HashGetAsync(key, field);
-        return value.HasValue ? JsonSerializer.Deserialize<T>(value!) : default;
+        return value.HasValue ? JsonSerializer.Deserialize<T>(value.ToString()) : default;
     }
 
     public async Task<bool> HashFieldExistsAsync(string key, string field)
@@ -65,7 +65,7 @@ public class RedisCacheService : ICacheService
         var entries = await _db.HashGetAllAsync(key);
         return entries.ToDictionary(
             e => e.Name.ToString(),
-            e => JsonSerializer.Deserialize<T>(e.Value!)!
+            e => JsonSerializer.Deserialize<T>(e.Value.ToString())!
         );
     }
 

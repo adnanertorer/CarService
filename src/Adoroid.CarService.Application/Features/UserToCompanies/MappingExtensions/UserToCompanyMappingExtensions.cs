@@ -38,7 +38,6 @@ public static class UserToCompanyMappingExtensions
         return new UserDto
         {
             Id = user.Id,
-            TenantId = user.TenantId,
             Surname = user.Surname,
             Name = user.Name,
             Email = user.Email,

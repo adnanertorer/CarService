@@ -1,8 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Vehicles.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Commands.Delete;
 
@@ -24,9 +24,7 @@ public class DeleteVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         if(isVehicleNotTemporary) 
             return Response<Guid>.Fail(BusinessExceptionMessages.VehicleIsNotTemporary);
 
-        vehicle.DeletedDate = DateTime.UtcNow;
-        vehicle.DeletedBy = Guid.Parse(currentUser.Id!);
-        vehicle.IsDeleted = true;
+        vehicle.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

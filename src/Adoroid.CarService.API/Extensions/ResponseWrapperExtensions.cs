@@ -1,4 +1,4 @@
-﻿using Adoroid.Core.Application.Wrappers;
+﻿using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.API.Extensions;
 

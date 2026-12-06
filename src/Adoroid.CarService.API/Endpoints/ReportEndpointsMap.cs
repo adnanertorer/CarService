@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Features.Reports.Queries.GetHighestEarningC
 using Adoroid.CarService.Application.Features.Reports.Queries.GetServiceCountByEmployee;
 using Adoroid.CarService.Application.Features.Reports.Queries.GetServiceCountByVehicle;
 using Adoroid.CarService.Application.Features.Reports.Queries.GetTransactions;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 

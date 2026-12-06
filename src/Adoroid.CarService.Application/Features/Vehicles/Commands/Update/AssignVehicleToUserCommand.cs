@@ -4,9 +4,9 @@ using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Features.Vehicles.Dtos;
 using Adoroid.CarService.Application.Features.Vehicles.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Vehicles.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Commands.Update;
 
@@ -37,17 +37,14 @@ public class AssingVehicleToUserCommandHandler(IUnitOfWork unitOfWork, ICurrentU
                                             //Customer tablosundaki customerId ile eşleşen userId ise,
                                             //customer tablosundaki mobileuserId ve bilgiler güncellenecek.
 
-        vehicleUser.UpdatedDate = DateTime.UtcNow;
         vehicleUser.UserId = userId; //mobil kullanicinin id'si atanıyor
         vehicleUser.UserTypeId = (int)VehicleUserTypeEnum.Master;
-        vehicleUser.UpdatedBy = userId;
+        vehicleUser.MarkAsUpdated(userId);
        
         
         foreach (var item in vehicleTemporaryUsers.Where(i => i.UserId != userId))
         {
-            item.DeletedBy = userId;
-            item.DeletedDate = DateTime.UtcNow;
-            item.IsDeleted = true;
+            item.SoftDelete(userId);
         }
 
         // Eğer eski kullanıcı bir müşteri ise, müşteri tablosundaki userId ve bilgileri güncelle
@@ -69,8 +66,7 @@ public class AssingVehicleToUserCommandHandler(IUnitOfWork unitOfWork, ICurrentU
         currentCustomer.Address = mobileUser.Address;
         currentCustomer.CityId = mobileUser.CityId;
         currentCustomer.DistrictId = mobileUser.DistrictId;
-        currentCustomer.UpdatedBy = userId;
-        currentCustomer.UpdatedDate = DateTime.UtcNow;
+        currentCustomer.MarkAsUpdated(userId);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -4,21 +4,21 @@ using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Users.Templates;
 using MassTransit;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Users.Queries.ResetPassword;
 
-public record ResetPasswordRequestQuery(string Email) : IRequest<Adoroid.Core.Application.Wrappers.Response<bool>>; 
+public record ResetPasswordRequestQuery(string Email) : IRequest<Poseidon.Core.Application.Wrappers.Response<bool>>;
 
-public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IPublishEndpoint publishEndpoint, ILogger<ResetPasswordRequestQueryHandler> logger) : IRequestHandler<ResetPasswordRequestQuery, Adoroid.Core.Application.Wrappers.Response<bool>>
+public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IPublishEndpoint publishEndpoint, ILogger<ResetPasswordRequestQueryHandler> logger) : IRequestHandler<ResetPasswordRequestQuery, Poseidon.Core.Application.Wrappers.Response<bool>>
 {
-    public async Task<Adoroid.Core.Application.Wrappers.Response<bool>> Handle(ResetPasswordRequestQuery request, CancellationToken cancellationToken)
+    public async Task<Poseidon.Core.Application.Wrappers.Response<bool>> Handle(ResetPasswordRequestQuery request, CancellationToken cancellationToken)
     {
         var user = await unitOfWork.Users.GetUserWithEmailAddress(request.Email, cancellationToken);
 
         if (user is null)
         {
-            return Adoroid.Core.Application.Wrappers.Response<bool>.Fail(BusinessExceptionMessages.UserNotFound);
+            return Poseidon.Core.Application.Wrappers.Response<bool>.Fail(BusinessExceptionMessages.UserNotFound);
         }
 
         string otpCode = new Random().Next(100000, 999999).ToString();
@@ -46,6 +46,6 @@ public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IPublishEn
 
         await publishEndpoint.Publish(emailText, cancellationToken);
 
-        return Adoroid.Core.Application.Wrappers.Response<bool>.Success(true, "Parola sıfırlama talebi başarıyla gönderildi.");
+        return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, "Parola sıfırlama talebi başarıyla gönderildi.");
     }
 }

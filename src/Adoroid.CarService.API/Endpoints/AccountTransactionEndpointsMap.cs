@@ -7,9 +7,9 @@ using Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetByI
 using Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetCustomerTransactions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetList;
 using Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetTransactionTotals;
-using Adoroid.Core.Application.Requests;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -19,7 +19,7 @@ public static class AccountTransactionEndpointsMap
 
     public static IEndpointRouteBuilder AccountTransactionEndpoint(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<CreateClaimCommand, AccountTransactionDto>(apiPath).RequireAuthorization();
+        builder.MapPoseidonCommand<CreateClaimCommand, AccountTransactionDto>(apiPath).RequireAuthorization();
         builder.MapGet(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {
             if (!Guid.TryParse(id, out var guid))

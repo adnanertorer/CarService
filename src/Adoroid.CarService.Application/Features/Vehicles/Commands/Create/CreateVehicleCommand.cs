@@ -5,8 +5,8 @@ using Adoroid.CarService.Application.Features.Vehicles.Dtos;
 using Adoroid.CarService.Application.Features.Vehicles.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Vehicles.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Commands.Create;
 
@@ -25,15 +25,12 @@ public class CreateVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         var entity = new Vehicle
         {
             Brand = request.Brand,
-            CreatedBy = Guid.Parse(currentUser.Id!),
             Engine = request.Engine,
             FuelTypeId = request.FuelTypeId,
-            IsDeleted = false,
             Model = request.Model,
             Plate = request.Plate,
             SerialNumber = request.SerialNumber,
             Year = request.Year,
-            CreatedDate = DateTime.UtcNow
         };
 
         var resultEntity = await unitOfWork.Vehicles.AddAsync(entity, cancellationToken);
@@ -45,8 +42,6 @@ public class CreateVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
                 VehicleId = resultEntity.Id,
                 UserId = request.CustomerId.Value,
                 UserTypeId = (int)VehicleUserTypeEnum.Temporary, // Geçici kullanıcı olarak işaretleniyor
-                CreatedDate = DateTime.UtcNow,
-                CreatedBy = Guid.Parse(currentUser.Id!)
             };
             await unitOfWork.VehicleUsers.AddAsync(vehicleUser, cancellationToken);
         }

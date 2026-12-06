@@ -5,8 +5,8 @@ using Adoroid.CarService.Application.Features.Customers.Dtos;
 using Adoroid.CarService.Application.Features.Customers.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Customers.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Customers.Commands.Create;
 
@@ -26,8 +26,6 @@ public class CreateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         var customer = new Customer
         {
             Address = request.Address,
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow,
             Email = request.Email,
             IsActive = request.IsActive,
             Name = request.Name,
@@ -35,7 +33,6 @@ public class CreateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
             Surname = request.Surname,
             TaxNumber = request.TaxNumber,
             TaxOffice = request.TaxOffice,
-            IsDeleted = false,
             CityId = request.CityId,
             DistrictId = request.DistrictId
         };

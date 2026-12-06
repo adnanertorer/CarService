@@ -5,8 +5,8 @@ using Adoroid.CarService.Application.Features.CompanyMasterServices.Dtos;
 using Adoroid.CarService.Application.Features.CompanyMasterServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.CompanyMasterServices.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.CompanyMasterServices.Commands.Create;
 
@@ -26,10 +26,7 @@ public class CreateCompanyServiceCommandHandler(IUnitOfWork unitOfWork, ICurrent
 
         var entity = new CompanyService
         {
-            IsDeleted = false,
             MasterServiceId = request.MasterServiceId,
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow
         };
 
         await unitOfWork.CompanyServices.AddAsync(entity, cancellationToken);
