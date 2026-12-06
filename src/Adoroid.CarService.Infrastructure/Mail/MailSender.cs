@@ -1,6 +1,6 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Dtos;
-using Adoroid.Core.Application.Exceptions.Types;
+using Poseidon.Core.Application.Exceptions.Types;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using System.Net;

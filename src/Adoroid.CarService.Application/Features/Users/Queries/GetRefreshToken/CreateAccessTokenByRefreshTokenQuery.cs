@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Users.Queries.GetRefreshToken;
 
@@ -44,7 +44,7 @@ public class CreateAccessTokenByRefreshTokenQueryHandler(IUnitOfWork unitOfWork,
             Id = user.Id,
             Name = user.Name,
             Surname = user.Surname,
-            CompanyId = userToCompany.CompanyId
+            TenantId = userToCompany.TenantId
         });
 
         return accessTokenResponse is { Succeeded: true, Data: not null }

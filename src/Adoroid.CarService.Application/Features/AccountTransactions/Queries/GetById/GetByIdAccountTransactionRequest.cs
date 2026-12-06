@@ -2,8 +2,8 @@
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
 using Adoroid.CarService.Application.Features.AccountTransactions.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetById;
 
@@ -34,6 +34,7 @@ public class GetByIdAccountTransactionRequestHandler(IUnitOfWork unitOfWork)
         {
             OwnerName = ownerName,
             Id = result.Id,
+            TenantId = result.TenantId,
             AccountOwnerId = result.AccountOwnerId,
             AccountOwnerType = result.AccountOwnerType,
             Debt = result.Debt,

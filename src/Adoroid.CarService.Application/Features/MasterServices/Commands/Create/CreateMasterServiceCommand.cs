@@ -6,9 +6,9 @@ using Adoroid.CarService.Application.Features.MasterServices.Dtos;
 using Adoroid.CarService.Application.Features.MasterServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MasterServices.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MasterServices.Commands.Create;
 
@@ -35,9 +35,6 @@ public class CreateMasterServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentU
 
         var entity = new MasterService
         {
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow,
-            IsDeleted = false,
             OrderIndex = request.OrderIndex,
             ServiceName = request.ServiceName
         };

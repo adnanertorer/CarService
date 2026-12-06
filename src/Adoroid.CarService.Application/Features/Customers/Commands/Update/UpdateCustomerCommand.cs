@@ -4,8 +4,8 @@ using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Customers.Dtos;
 using Adoroid.CarService.Application.Features.Customers.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Customers.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Customers.Commands.Update;
 
@@ -17,9 +17,7 @@ public class UpdateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 {
     public async Task<Response<CustomerDto>> Handle(UpdateCustomerCommand request, CancellationToken cancellationToken)
     {
-        var validCompanyId = currentUser.ValidCompanyId();
-
-        var isExist = await unitOfWork.Customers.IsExistingSameInfo(validCompanyId, request.Phone, request.Email, request.Id, cancellationToken);
+        var isExist = await unitOfWork.Customers.IsExistingSameInfo(request.Phone, request.Email, request.Id, cancellationToken);
 
         if(isExist)
             return Response<CustomerDto>.Fail(BusinessExceptionMessages.CustomerAlready);
@@ -32,8 +30,7 @@ public class UpdateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         customer.Customer.Surname = request.Surname;
         customer.Customer.Address = request.Address;
         customer.Customer.TaxNumber = request.TaxNumber;
-        customer.Customer.UpdatedDate = DateTime.UtcNow;
-        customer.Customer.UpdatedBy = Guid.Parse(currentUser.Id!);
+        customer.Customer.MarkAsUpdated(Guid.Parse(currentUser.Id!));
         customer.Customer.Address = request.Address;
         customer.Customer.Phone = request.Phone;
         customer.Customer.Email = request.Email;

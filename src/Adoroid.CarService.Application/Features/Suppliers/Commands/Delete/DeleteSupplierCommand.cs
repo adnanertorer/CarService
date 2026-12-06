@@ -1,8 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Suppliers.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Suppliers.Commands.Delete;
 
@@ -16,9 +16,7 @@ public class DeleteSupplierCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         if (supplier is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.SupplierNotFound);
 
-        supplier.IsDeleted = true;
-        supplier.DeletedDate = DateTime.UtcNow;
-        supplier.DeletedBy = Guid.Parse(currentUser.Id!);
+        supplier.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -1,14 +1,13 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.AccountTransactions.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Features.AccountTransactions.Commands.Delete;
 
 public record DeleteClaimCommand(Guid Id) : IRequest<Response<Guid>>; //kullanılmayacak
 
-public class DeleteClaimCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class DeleteClaimCommandHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteClaimCommand, Response<Guid>>
 {
     public async Task<Response<Guid>> Handle(DeleteClaimCommand request, CancellationToken cancellationToken)
@@ -17,10 +16,6 @@ public class DeleteClaimCommandHandler(IUnitOfWork unitOfWork, ICurrentUser curr
 
         if (entity is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
-
-        entity.IsDeleted = true;
-        entity.DeletedBy = Guid.Parse(currentUser.Id!);
-        entity.DeletedDate = DateTime.UtcNow;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

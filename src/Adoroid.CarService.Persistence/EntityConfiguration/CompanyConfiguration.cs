@@ -9,6 +9,7 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
     public void Configure(EntityTypeBuilder<Company> builder)
     {
         builder.HasKey(b => b.Id);
+        builder.ToTable(table => table.HasCheckConstraint("CK_Companies_TenantId", "\"Id\" = \"TenantId\""));
         builder.Property(b => b.AuthorizedName).IsRequired().HasMaxLength(50);
         builder.Property(b => b.AuthorizedSurname).IsRequired().HasMaxLength(50);
         builder.Property(b => b.CityId).IsRequired();
@@ -20,13 +21,13 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
         builder.Property(b => b.TaxNumber).HasMaxLength(16);
         builder.Property(b => b.TaxOffice).HasMaxLength(150);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.City)
             .WithMany(b => b.Companies)
@@ -37,5 +38,8 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
             .WithMany(b => b.Companies)
             .HasForeignKey(b => b.DistrictId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.TaxNumber, i.CompanyEmail, i.CompanyPhone, i.TenantId })
+            .IsUnique();
     }
 }

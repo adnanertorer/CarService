@@ -16,10 +16,12 @@ using Adoroid.CarService.Application.Features.Users.Abtracts.Repositories;
 using Adoroid.CarService.Application.Features.UserToCompanies.Abstracts;
 using Adoroid.CarService.Application.Features.Vehicles.Abstracts;
 using Microsoft.EntityFrameworkCore.Storage;
+using Poseidon.Core.Contracts.Auth;
+using Poseidon.Core.Contracts.Tenancy;
 
 namespace Adoroid.CarService.Persistence.Repositories;
 
-public class UnitOfWork : IUnitOfWork
+public class UnitOfWork : IUnitOfWork, IDisposable
 {
     private readonly CarServiceDbContext _dbContext;
     private IDbContextTransaction? _transaction;
@@ -55,26 +57,27 @@ public class UnitOfWork : IUnitOfWork
 
     public IBookingRepository Bookings { get; }
 
-    public UnitOfWork(CarServiceDbContext dbContext)
+    public UnitOfWork(CarServiceDbContext dbContext, ICurrentUserProvider<Guid> currentUserProvider,
+        ICurrentTenantProvider<Guid> currentTenantProvider)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
-        Users = new UserRepository(_dbContext);
-        Companies = new CompanyRepository(_dbContext);
-        AccountTransactions = new AccountTransactionRepository(_dbContext);
-        Customers = new CustomerRepository(_dbContext);
-        MainServices = new MainServiceRepository(_dbContext);
-        SubServices = new SubServiceRepository(_dbContext);
-        Employees = new EmployeeRepository(_dbContext);
-        MobileUsers = new MobileUserRepository(_dbContext);
-        Vehicles = new VehicleRepository(_dbContext);
-        VehicleUsers  = new VehicleUserRepository(_dbContext);
+        Users = new UserRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Companies = new CompanyRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        AccountTransactions = new AccountTransactionRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Customers = new CustomerRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        MainServices = new MainServiceRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        SubServices = new SubServiceRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Employees = new EmployeeRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        MobileUsers = new MobileUserRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Vehicles = new VehicleRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        VehicleUsers = new VehicleUserRepository(_dbContext, currentUserProvider, currentTenantProvider);
         Cities = new CityRepository(_dbContext);
         Districts = new DistrictRepository(_dbContext);
-        CompanyServices = new CompanyServiceRepository(_dbContext);
-        MasterServices = new MasterServiceRepository(_dbContext);
-        Suppliers = new SupplierRepository(_dbContext);
-        UserToCompanies = new UserToCompanyRepository(_dbContext);
-        Bookings = new BookingRepository(_dbContext);
+        CompanyServices = new CompanyServiceRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        MasterServices = new MasterServiceRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Suppliers = new SupplierRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        UserToCompanies = new UserToCompanyRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        Bookings = new BookingRepository(_dbContext, currentUserProvider, currentTenantProvider);
     }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

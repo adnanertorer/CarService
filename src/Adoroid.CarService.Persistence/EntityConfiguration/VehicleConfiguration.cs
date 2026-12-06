@@ -17,12 +17,14 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(b => b.FuelTypeId).IsRequired();
         builder.Property(b => b.SerialNumber).HasMaxLength(30);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
+        builder.HasIndex(i => new { i.Plate, i.TenantId })
+         .IsUnique();
     }
 }

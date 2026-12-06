@@ -6,7 +6,7 @@ public class BookingDto
 {
     public Guid Id { get; set; }
     public Guid MobileUserId { get; set; }
-    public Guid CompanyId { get; set; }
+    public Guid TenantId { get; set; }
     public DateTime BookingDate { get; set; }
     public string Title { get; set; }
     public string Description { get; set; }

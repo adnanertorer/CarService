@@ -1,11 +1,11 @@
 ﻿using Adoroid.CarService.Application.Common.ValidationMessages;
 using FluentValidation;
 
-namespace Adoroid.CarService.Application.Features.Bookings.Qeries.GetByCompanyId.Validators;
+namespace Adoroid.CarService.Application.Features.Bookings.Qeries.GetTenantBookings.Validators;
 
-public class GetByCompanyIdAsyncQueryValidator : AbstractValidator<GetByCompanyIdAsyncQuery>
+public class GetTenantBookingsQueryValidator : AbstractValidator<GetTenantBookingsQuery>
 {
-    public GetByCompanyIdAsyncQueryValidator()
+    public GetTenantBookingsQueryValidator()
     {
         RuleFor(i => i.PageRequest).NotNull()
            .WithMessage(ValidationMessages.PageRequestRequired);

@@ -3,9 +3,9 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Abstractions.Caching;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.MasterServices.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MasterServices.Commands.Delete;
 
@@ -22,9 +22,7 @@ public class DeleteMasterServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentU
         if (entity is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
-        entity.IsDeleted = true;
-        entity.DeletedBy = Guid.Parse(currentUser.Id!);
-        entity.DeletedDate = DateTime.UtcNow;
+        entity.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

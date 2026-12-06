@@ -1,8 +1,8 @@
-﻿using Adoroid.Core.Repository.Repositories;
+﻿using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
-public class SubService : Entity<Guid>
+public class SubService : TenantEntity<Guid, Guid>
 {
     public Guid MainServiceId { get; set; }
     public string Operation { get; set; }

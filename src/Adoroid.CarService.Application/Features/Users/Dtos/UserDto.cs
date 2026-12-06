@@ -11,5 +11,5 @@ public class UserDto
     public bool IsActive { get; set; }
     public string? RefreshToken { get; set; }
     public DateTime? RefreshTokenEndDate { get; set; }
-    public Guid? CompanyId { get; set; }
+    public Guid TenantId { get; set; }
 }

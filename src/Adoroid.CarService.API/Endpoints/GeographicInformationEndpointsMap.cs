@@ -2,8 +2,8 @@
 using Adoroid.CarService.Application.Features.Cities.Queries.GetList;
 using Adoroid.CarService.Application.Features.Districts.Queries.GetList;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 

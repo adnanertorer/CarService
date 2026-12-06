@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Companies.Dtos;
 using Adoroid.CarService.Application.Features.Companies.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Companies.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Companies.Commands.Update
 {
@@ -20,8 +20,7 @@ namespace Adoroid.CarService.Application.Features.Companies.Commands.Update
             if (company == null)
                 return Response<CompanyDto>.Fail(BusinessExceptionMessages.CompanyNotFound);
 
-            company.UpdatedDate = DateTime.UtcNow;
-            company.UpdatedBy = Guid.Parse(currentUser.Id!);
+            company.MarkAsUpdated(Guid.Parse(currentUser.Id!));
             company.TaxOffice = request.TaxOffice;
             company.CityId = request.CityId;
             company.AuthorizedName = request.AuthorizedName;

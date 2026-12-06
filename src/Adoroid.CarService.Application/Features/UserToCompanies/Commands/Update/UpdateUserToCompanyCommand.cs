@@ -3,12 +3,12 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.UserToCompanies.Dtos;
 using Adoroid.CarService.Application.Features.UserToCompanies.ExceptionMessages;
 using Adoroid.CarService.Application.Features.UserToCompanies.MappingExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.UserToCompanies.Commands.Update;
 
-public record UpdateUserToCompanyCommand(Guid Id, Guid CompanyId, int CompanyUserType) : IRequest<Response<UserToCompanyDto>>;
+public record UpdateUserToCompanyCommand(Guid Id, int CompanyUserType) : IRequest<Response<UserToCompanyDto>>;
 
 public class UpdateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
     : IRequestHandler<UpdateUserToCompanyCommand, Response<UserToCompanyDto>>
@@ -21,11 +21,8 @@ public class UpdateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentU
             return Response<UserToCompanyDto>.Fail(BusinessExceptionMessages.NotFound);
 
         
-        entity.CompanyId = request.CompanyId;
         entity.UserType = request.CompanyUserType;
         entity.UserId = Guid.Parse(currentUser.Id!);
-        entity.UpdatedBy = Guid.Parse(currentUser.Id!);
-        entity.UpdatedDate = DateTime.UtcNow;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

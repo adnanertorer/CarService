@@ -10,7 +10,7 @@ public static class SupplierMappingExtension
         return new SupplierDto
         {
             Address = supplier.Address,
-            CompanyId = supplier.CompanyId,
+            TenantId = supplier.TenantId,
             ContactName = supplier.ContactName,
             Email = supplier.Email,
             Id = supplier.Id,
@@ -38,7 +38,6 @@ public static class SupplierMappingExtension
         return new Supplier
         {
             Address = supplierDto.Address,
-            CompanyId = supplierDto.CompanyId,
             ContactName = supplierDto.ContactName,
             Email = supplierDto.Email,
             Name = supplierDto.Name,

@@ -1,10 +1,11 @@
 ﻿using Adoroid.CarService.Domain.Entities;
+using Poseidon.Core.Contracts.Tenancy;
 
 namespace Adoroid.CarService.Application.Features.SubServices.Abstracts;
 
-public interface ISubServiceRepository
+public interface ISubServiceRepository : ITenantRepository<SubService, Guid, Guid>,
+    IAsyncTenantRepository<SubService, Guid, Guid>
 {
-    Task<SubService> AddAsync(SubService entity, CancellationToken cancellationToken = default);
     Task<SubService?> GetByIdAsync(Guid id, bool asNoTracking = true, CancellationToken cancellationToken = default);
     Task<SubService?> GetDetailByIdAsync(Guid id, CancellationToken cancellationToken, bool asNoTracking = true);
     IQueryable<SubService> GetByMainServiceIdAndUser(Guid mainServiceId, Guid userId, bool asNoTracking = true);

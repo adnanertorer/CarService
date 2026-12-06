@@ -1,8 +1,9 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions.Auth;
+﻿using Adoroid.CarService.Application;
+using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Persistence;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -24,13 +25,6 @@ public class TokenHandler : ITokenHandler
 
     public async Task<Response<AccesTokenDto>> CreateAccessToken(UserDto user, CancellationToken cancellationToken)
     {
-        var userToCompany = await _dbContext.UserToCompanies
-           .AsNoTracking()
-           .FirstOrDefaultAsync(i => i.UserId == user.Id, cancellationToken);
-
-        if (userToCompany is not null)
-            user.CompanyId = userToCompany.CompanyId;
-
         var accessTokenExpiration = DateTime.UtcNow.AddMinutes(_tokenOptions.AccessTokenExpiration);
         var securityKey = SignHandler.GetSecurityKey(_tokenOptions.SecurityKey);
         var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256Signature);
@@ -46,7 +40,7 @@ public class TokenHandler : ITokenHandler
             Expiration = accessTokenExpiration,
             FullName = user.Name + " " + user.Surname,
             UserId = user.Id,
-            CompanyId = user.CompanyId
+            TenantId = user.TenantId
         };
         user.RefreshToken = accessToken.RefreshToken;
         user.RefreshTokenEndDate = accessToken.Expiration;
@@ -99,7 +93,7 @@ public class TokenHandler : ITokenHandler
             Expiration = accessTokenExpiration,
             FullName = user.Name + " " + user.Surname,
             UserId = user.Id,
-            CompanyId = user.CompanyId
+            TenantId = user.TenantId
         };
         return Response<AccesTokenDto>.Success(accessToken);
     }
@@ -111,7 +105,7 @@ public class TokenHandler : ITokenHandler
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(ClaimTypes.Name, $"{ user.Name} { user.Surname }"),
-            new(type: ClaimTypes.UserData, value: user.CompanyId.HasValue ? user.CompanyId.Value.ToString() : string.Empty),
+            new(CurrentUser.TenantClaim, user.TenantId.ToString()),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             new("user_type", "company")
         };

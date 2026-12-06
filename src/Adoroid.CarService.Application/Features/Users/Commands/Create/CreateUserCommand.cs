@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Users.Commands.Create;
 
@@ -28,10 +28,7 @@ public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelp
             Surname = request.Surname,
             Email = request.Email,
             Password = encryptedPassword,
-            PhoneNumber = request.PhoneNumber,
-            CreatedBy = new Guid(),
-            CreatedDate = DateTime.UtcNow,
-            IsDeleted = false
+            PhoneNumber = request.PhoneNumber
         };
 
         await unitOfWork.Users.AddAsync(user, cancellationToken);
@@ -40,6 +37,7 @@ public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelp
         return Response<UserDto>.Success(new UserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

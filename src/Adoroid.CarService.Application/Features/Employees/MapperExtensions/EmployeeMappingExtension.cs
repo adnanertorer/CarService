@@ -10,7 +10,7 @@ public static class EmployeeMappingExtension
         return new EmployeeDto
         {
             Address = employee.Address,
-            CompanyId = employee.CompanyId,
+            TenantId = employee.TenantId,
             Email = employee.Email,
             Id = employee.Id,
             IsActive = employee.IsActive,
@@ -25,7 +25,6 @@ public static class EmployeeMappingExtension
         return new Employee
         {
             Address = employee.Address,
-            CompanyId = employee.CompanyId,
             Email = employee.Email,
             Id = employee.Id,
             IsActive = employee.IsActive,

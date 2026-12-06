@@ -1,21 +1,21 @@
-﻿using Adoroid.Core.Application.Exceptions.Types;
-using Adoroid.Core.Application.Wrappers;
+﻿using Poseidon.Core.Application.Exceptions.Types;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.AspNetCore.Mvc;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Extensions;
 
-public static class MinimalMediatrEndpointExtensions
+public static class PoseidonEndpointExtensions
 {
-    public static RouteHandlerBuilder MinimalMediatrMapCommand<TRequest, TResponse>(
+    public static RouteHandlerBuilder MapPoseidonCommand<TRequest, TResponse>(
         this IEndpointRouteBuilder builder, string pattern, string httpMethod = "POST") where TRequest : IRequest<Response<TResponse>>
     {
         var handler = async ([FromBody] TRequest request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             try
             {
-                var result = await mediator.Send(request, cancellationToken);
+                var result = await mediator.Send<TRequest, Response<TResponse>>(request, cancellationToken);
                 return result.ToResult();
             }
             catch (ValidationException ex)

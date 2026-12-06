@@ -20,13 +20,12 @@ public class SubServiceConfiguration : IEntityTypeConfiguration<SubService>
         builder.Property(b => b.Discount).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(b => b.Cost).IsRequired().HasPrecision(18,2);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.MainService)
             .WithMany(c => c.SubServices)

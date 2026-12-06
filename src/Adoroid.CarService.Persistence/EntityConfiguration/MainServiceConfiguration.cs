@@ -17,13 +17,12 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
         builder.Property(b => b.Cost).IsRequired().HasPrecision(18, 2);
         builder.Property(b => b.Kilometers).HasPrecision(18, 2);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.Vehicle)
         .WithMany(c => c.MainServices)
@@ -32,7 +31,10 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
 
         builder.HasOne(b => b.Company)
             .WithMany(c => c.MainServices)
-            .HasForeignKey(b => b.CompanyId)
+            .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.VehicleId, i.TenantId })
+          .IsUnique();
     }
 }

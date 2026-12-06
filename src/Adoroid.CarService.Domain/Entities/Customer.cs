@@ -1,15 +1,14 @@
-﻿using Adoroid.Core.Repository.Repositories;
+﻿using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
-public class Customer : Entity<Guid>
+public class Customer : TenantEntity<Guid, Guid>
 {
     public Customer()
     {
         VehicleUsers = new HashSet<VehicleUser>();
     }
 
-    public Guid CompanyId { get; set; }
     public string Name { get; set; }
     public string Surname { get; set; }
     public string? Email { get; set; }

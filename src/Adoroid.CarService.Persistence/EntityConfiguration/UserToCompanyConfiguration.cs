@@ -10,7 +10,6 @@ public class UserToCompanyConfiguration : IEntityTypeConfiguration<UserToCompany
     {
         builder.HasKey(i => i.Id);
         builder.Property(i => i.UserId).IsRequired();
-        builder.Property(i => i.CompanyId).IsRequired();
         builder.Property(i => i.UserType).IsRequired();
 
         builder.HasOne(i => i.User)
@@ -20,15 +19,17 @@ public class UserToCompanyConfiguration : IEntityTypeConfiguration<UserToCompany
 
         builder.HasOne(i => i.Company)
             .WithMany(i => i.UserToCompanies)
-            .HasForeignKey(i => i.CompanyId)
+            .HasForeignKey(i => i.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
+        builder.HasIndex(i => new { i.UserId, i.TenantId })
+        .IsUnique();
     }
 }

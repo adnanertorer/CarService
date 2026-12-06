@@ -34,11 +34,14 @@ services:
     networks:
       - backend
     depends_on:
-      - postgres
-      - redis
-      - elasticsearch
-      - rabbitmq
-    command: ["/wait-for-it.sh", "postgres-db:5432", "--", "dotnet", "Adoroid.CarService.API.dll"]
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      elasticsearch:
+        condition: service_started
+      rabbitmq:
+        condition: service_healthy
 
   postgres:
     image: postgres:16
@@ -107,6 +110,12 @@ services:
     image: rabbitmq:3-management
     container_name: rabbitmq
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
     environment:
       - RABBITMQ_DEFAULT_USER=${RABBIT_USER}
       - RABBITMQ_DEFAULT_PASS=${RABBIT_PASSWORD}

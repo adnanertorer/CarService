@@ -1,23 +1,20 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Customers.Dtos;
-using Adoroid.Core.Application.Requests;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Customers.Queries.GetList;
 
 public record GetCustomerListQuery(PageRequest PageRequest, string? Search) : IRequest<Response<Paginate<CustomerDto>>>;
 
-public class GetCustomerListQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<GetCustomerListQuery, Response<Paginate<CustomerDto>>>
+public class GetCustomerListQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetCustomerListQuery, Response<Paginate<CustomerDto>>>
 {
     public async Task<Response<Paginate<CustomerDto>>> Handle(GetCustomerListQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var query = unitOfWork.Customers.GetAllWithIncludes(companyId);
+        var query = unitOfWork.Customers.GetActive();
 
         if (!string.IsNullOrWhiteSpace(request.Search)) 
             query = query.Where(i => i.Name.Contains(request.Search) || i.Surname.Contains(request.Search) || i.Phone.Contains(request.Search));
@@ -26,7 +23,7 @@ public class GetCustomerListQueryHandler(IUnitOfWork unitOfWork, ICurrentUser cu
             .Select(g => new CustomerDto
             {
                 Address = g.Address,
-                CompanyId = g.CompanyId,
+                TenantId = g.TenantId,
                 Email = g.Email,
                 Id = g.Id,
                 IsActive = g.IsActive,

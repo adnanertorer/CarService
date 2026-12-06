@@ -5,9 +5,9 @@ using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.SubServices.Commands.Create;
 
@@ -20,8 +20,6 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
  
     public async Task<Response<SubServiceDto>> Handle(CreateSubServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(request.MainServiceId, true, cancellationToken);
 
         if (mainServiceEntity == null)
@@ -38,15 +36,12 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             Description = request.Description,
             Discount = request.Discount,
             EmployeeId = request.EmployeeId,
-            IsDeleted = false,
             MainServiceId = request.MainServiceId,
             MaterialBrand = request.MaterialBrand,
             Material = request.Material,
             SupplierId = request.SupplierId,
             Operation = request.Operation,
             OperationDate = request.OperationDate,
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow,
             MaterialCost = request.MaterialCost
         };
 

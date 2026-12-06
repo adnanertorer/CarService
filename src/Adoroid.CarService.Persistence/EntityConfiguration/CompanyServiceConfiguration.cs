@@ -9,20 +9,18 @@ public class CompanyServiceConfiguration : IEntityTypeConfiguration<CompanyServi
     public void Configure(EntityTypeBuilder<CompanyService> builder)
     {
         builder.HasKey(b => b.Id);
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.MasterServiceId).IsRequired();
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
-
         builder.HasOne(b => b.Company)
           .WithMany(c => c.CompanyServices)
-          .HasForeignKey(b => b.CompanyId)
+          .HasForeignKey(b => b.TenantId)
           .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(b => b.MasterService)

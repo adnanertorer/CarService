@@ -1,29 +1,27 @@
 ﻿using Adoroid.CarService.Application.Features.SubServices.Abstracts;
 using Adoroid.CarService.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Poseidon.Core.Contracts.Auth;
+using Poseidon.Core.Contracts.Tenancy;
+using Poseidon.Core.Repositories.Tenancy;
 
 namespace Adoroid.CarService.Persistence.Repositories;
 
-public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRepository
+public class SubServiceRepository(CarServiceDbContext dbContext, ICurrentUserProvider<Guid> currentUserProvider,
+    ICurrentTenantProvider<Guid> currentTenantProvider) :
+    TenantRepositoryBase<SubService, Guid, CarServiceDbContext, Guid>
+        (dbContext, currentUserProvider, currentTenantProvider, dbContext.UsesSaveChangesAudit), ISubServiceRepository
 {
-    public async Task<SubService> AddAsync(SubService entity, CancellationToken cancellationToken = default)
-    {
-        await dbContext.SubServices.AddAsync(entity, cancellationToken);
-        return entity;
-    }
-
     public async Task<SubService?> GetByIdAsync(Guid id, bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
-       var query = asNoTracking ?
-            dbContext.SubServices.AsNoTracking() :
-            dbContext.SubServices.AsQueryable();
+       var query = BuildQuery(include: null, withDeleted: false, enableTracking: !asNoTracking);
 
         return await query.FirstOrDefaultAsync(i => i.Id == id, cancellationToken: cancellationToken);
     }
 
     public IQueryable<SubService> GetByMainServiceIdAndUser(Guid mainServiceId, Guid userId, bool asNoTracking = true)
     {
-        var query = dbContext.SubServices
+        var query = Query()
             .Where(i =>
                 i.MainServiceId == mainServiceId &&
                 i.MainService.Vehicle.VehicleUsers.Any(u => u.UserId == userId));
@@ -33,7 +31,7 @@ public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRe
 
     public async Task<SubService?> GetDetailByIdAsync(Guid id, CancellationToken cancellationToken, bool asNoTracking = true)
     {
-        var query = dbContext.SubServices
+        var query = Query()
              .Include(i => i.MainService).ThenInclude(ms => ms.Vehicle)
              .Include(i => i.Employee)
              .Include(i => i.Supplier)
@@ -47,16 +45,14 @@ public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRe
 
     public async Task<IEnumerable<SubService>> GetListByMainServiceIdAsync(Guid mainServiceId, bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
-        var query = asNoTracking
-            ? dbContext.SubServices.AsNoTracking()
-            : dbContext.SubServices.AsQueryable();
+        var query = BuildQuery(include: null, withDeleted: false, enableTracking: !asNoTracking);
 
         return await query.Where(i => i.MainServiceId == mainServiceId).ToListAsync(cancellationToken);
     }
 
     public IQueryable<SubService> GetListByMainServiceIdWithDetails(Guid mainServiceId, bool asNoTracking = true)
     {
-        var query = dbContext.SubServices
+        var query = Query()
            .Include(i => i.MainService).ThenInclude(ms => ms.Vehicle)
            .Include(i => i.Employee)
            .Include(i => i.Supplier)
@@ -67,7 +63,7 @@ public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRe
 
     public async Task<decimal> GetTotalPrice(Guid mainServiceId, CancellationToken cancellationToken = default)
     {
-        var costs = await dbContext.SubServices.AsNoTracking()
+        var costs = await Query().AsNoTracking()
             .Where(i => i.MainServiceId == mainServiceId)
             .Select(i => i.Cost - (i.Discount ?? 0))
             .ToListAsync(cancellationToken);
@@ -77,22 +73,22 @@ public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRe
 
     public async Task<(decimal?, decimal?, decimal?, decimal?)> GetTotalCost(Guid mainServiceId, CancellationToken cancellationToken = default)
     {
-        var totalMaterialCost = await dbContext.SubServices.AsNoTracking()
+        var totalMaterialCost = await Query().AsNoTracking()
            .Where(i => i.MainServiceId == mainServiceId)
            .Select(i => i.MaterialCost)
            .SumAsync(cancellationToken);
 
-        var totalCost = await dbContext.SubServices.AsNoTracking()
+        var totalCost = await Query().AsNoTracking()
             .Where(i => i.MainServiceId == mainServiceId)
             .Select(i => i.Cost)
             .SumAsync(cancellationToken);
 
-        var totalDiscount = await dbContext.SubServices.AsNoTracking()
+        var totalDiscount = await Query().AsNoTracking()
            .Where(i => i.MainServiceId == mainServiceId && i.Discount != null)
            .Select(i => i.Discount)
            .SumAsync(cancellationToken);
 
-        var netCost = await dbContext.SubServices.AsNoTracking()
+        var netCost = await Query().AsNoTracking()
             .Where(i => i.MainServiceId == mainServiceId)
             .Select(i => i.Cost - (i.Discount ?? 0))
             .SumAsync(cancellationToken);
@@ -102,7 +98,7 @@ public class SubServiceRepository(CarServiceDbContext dbContext) : ISubServiceRe
 
     public async Task<decimal> GetTotalMaterialCost(Guid mainServiceId, CancellationToken cancellationToken = default)
     {
-        var costs = await dbContext.SubServices.AsNoTracking()
+        var costs = await Query().AsNoTracking()
             .Where(i => i.MainServiceId == mainServiceId)
             .Select(i => i.MaterialCost)
             .ToListAsync(cancellationToken);

@@ -1,23 +1,20 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Reports.Dtos;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Reports.Queries.GetTransactions;
 
 public record GetTransactionQuery : IRequest<Response<List<TransactionReportDto>>>;
 
-public class GetTransactionQueryHandler(ICurrentUser currentUser, IUnitOfWork unitOfWork) : IRequestHandler<GetTransactionQuery, Response<List<TransactionReportDto>>>
+public class GetTransactionQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetTransactionQuery, Response<List<TransactionReportDto>>>
 {
     public async Task<Response<List<TransactionReportDto>>> Handle(GetTransactionQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var transactionsQuery = unitOfWork.AccountTransactions.GetByCompanyId(companyId, asNoTracking: true);
+        var transactionsQuery = unitOfWork.AccountTransactions.GetAll(asNoTracking: true);
 
         var totals = await transactionsQuery
             .GroupBy(_ => 1)

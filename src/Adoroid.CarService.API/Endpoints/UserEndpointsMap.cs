@@ -7,8 +7,8 @@ using Adoroid.CarService.Application.Features.Users.Queries.GetRefreshToken;
 using Adoroid.CarService.Application.Features.Users.Queries.Login;
 using Adoroid.CarService.Application.Features.Users.Queries.Logout;
 using Adoroid.CarService.Application.Features.Users.Queries.ResetPassword;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -17,16 +17,16 @@ public static class UserEndpointsMap
     private const string apiPath = "/api/user";
     public static IEndpointRouteBuilder UserEndpoints(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login");
-        builder.MinimalMediatrMapCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh");
-        builder.MinimalMediatrMapCommand<CreateUserCommand, UserDto>(apiPath);
+        builder.MapPoseidonCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login").WithTenantHeader();
+        builder.MapPoseidonCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh").WithTenantHeader();
+        builder.MapPoseidonCommand<CreateUserCommand, UserDto>(apiPath).WithTenantHeader();
 
         builder.MapPost(apiPath + "/create-company-user", async (CreateCompanyUserRequest request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(new CreateCompanyUserCommand(request.User, request.Company), cancellationToken);
             return result.ToResult();
 
-        });
+        }).WithNewTenant();
 
         builder.MapGet(apiPath + "/logout", async (IMediator mediator, CancellationToken cancellationToken) =>
         {
@@ -38,19 +38,19 @@ public static class UserEndpointsMap
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        });
+        }).WithTenantHeader();
 
         builder.MapPost(apiPath + "/reset-password-request", async (ResetPasswordRequestQuery request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        });
+        }).WithTenantHeader();
 
         builder.MapPost(apiPath + "/approve-reset-password", async (ApproveResetPasswordCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        });
+        }).WithTenantHeader();
 
         builder.MapPost(apiPath + "/change-password", async (ChangePasswordCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {

@@ -70,7 +70,7 @@ public static class CompanyMappingExtension
         {
             list.Add(new CompanyServiceDto
             {
-                CompanyId = service.CompanyId,
+                TenantId = service.TenantId,
                 MasterServiceId = service.MasterServiceId,
                 ServiceName = service.MasterService.ServiceName
             });

@@ -1,8 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Companies.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Companies.Commands.Delete;
 
@@ -17,9 +17,7 @@ public class DeleteCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         if (company == null)
             return Response<Guid>.Fail(BusinessExceptionMessages.CompanyNotFound);
 
-        company.IsDeleted = true;
-        company.DeletedDate = DateTime.Now;
-        company.DeletedBy = Guid.Parse(currentUser.Id!);
+        company.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -8,9 +8,9 @@ using Adoroid.CarService.Application.Features.MainServices.Dtos;
 using Adoroid.CarService.Application.Features.MainServices.Queries.GetById;
 using Adoroid.CarService.Application.Features.MainServices.Queries.GetList;
 using Adoroid.CarService.Application.Features.SubServices.Queries.GetSubTotals;
-using Adoroid.Core.Application.Requests;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -21,8 +21,8 @@ public static class MainServiceEnpointsMap
 
     public static IEndpointRouteBuilder MainServiceEndpoint(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<CreateMainServiceCommand, MainServiceDto>(apiPath).RequireAuthorization();
-        builder.MinimalMediatrMapCommand<UpdateMainServiceCommand, MainServiceDto>(apiPath, "PUT").RequireAuthorization();
+        builder.MapPoseidonCommand<CreateMainServiceCommand, MainServiceDto>(apiPath).RequireAuthorization();
+        builder.MapPoseidonCommand<UpdateMainServiceCommand, MainServiceDto>(apiPath, "PUT").RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {

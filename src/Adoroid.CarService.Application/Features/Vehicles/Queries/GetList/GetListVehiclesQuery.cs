@@ -1,26 +1,24 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Vehicles.Dtos;
-using Adoroid.Core.Application.Requests;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Paging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Repositories.Paging;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Vehicles.Queries.GetList;
 
 public record GetListVehiclesQuery(PageRequest PageRequest, Guid CustomerId, string? Search) : IRequest<Response<Paginate<VehicleDto>>>;
 
-public class GetListVehiclesQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<GetListVehiclesQuery, Response<Paginate<VehicleDto>>>
+public class GetListVehiclesQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetListVehiclesQuery, Response<Paginate<VehicleDto>>>
 {
     public async Task<Response<Paginate<VehicleDto>>> Handle(GetListVehiclesQuery request, CancellationToken cancellationToken)
     {
-        var customers = unitOfWork.Customers.GetByCompanyId(Guid.Parse(currentUser.CompanyId!));
+        var customers = unitOfWork.Customers.GetActive();
         var vehicles = unitOfWork.Vehicles.GetQueryable();
         var vehicleUsers = unitOfWork.VehicleUsers.GetQueryable();
 
         var query = from cus in customers from vu in vehicleUsers
-                    where cus.CompanyId == Guid.Parse(currentUser.CompanyId!) 
-                    && cus.Id == request.CustomerId 
+                    where cus.Id == request.CustomerId
                     && (cus.Id == vu.UserId || cus.MobileUserId == vu.UserId)
             join veh in vehicles on vu.VehicleId equals veh.Id into vehJoin
             from veh in vehJoin.DefaultIfEmpty()

@@ -11,8 +11,5 @@ public class CreateUserToCompanyCommandValidator : AbstractValidator<CreateUserT
           .NotNull()
           .WithMessage(string.Format(ValidationMessages.Required, "Kullanıcı tipi"));
 
-        RuleFor(x => x.CompanyId)
-          .NotNull()
-          .WithMessage(string.Format(ValidationMessages.Required, "Firma Id"));
     }
 }

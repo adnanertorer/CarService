@@ -5,11 +5,10 @@ namespace Adoroid.CarService.Application.Tests.Helpers;
 
 public static class CurrentUserMockHelper
 {
-    public static Mock<ICurrentUser> Create(string userId, string companyId)
+    public static Mock<ICurrentUser> Create(string userId)
     {
         var mock = new Mock<ICurrentUser>();
         mock.Setup(x => x.Id).Returns(userId);
-        mock.Setup(x => x.CompanyId).Returns(companyId);
         mock.Setup(x => x.UserName).Returns("adnanertorer");
         mock.Setup(x => x.Email).Returns("adnan@example.com");
         mock.Setup(x => x.Token).Returns("mocked_token");

@@ -1,8 +1,9 @@
+using Adoroid.CarService.Application;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.MobileUsers.Dtos;
 using Adoroid.CarService.Persistence;
-using Adoroid.Core.Application.Wrappers;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -38,7 +39,8 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
             RefreshToken = CreateRefreshToken(),
             Expiration = accessTokenExpiration,
             FullName = user.Name + " " + user.Surname,
-            UserId = user.Id
+            UserId = user.Id,
+            TenantId = user.TenantId
         };
         user.RefreshToken = accessToken.RefreshToken;
         user.RefreshTokenEndDate = accessToken.Expiration;
@@ -90,7 +92,8 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
             RefreshToken = user.RefreshToken!,
             Expiration = accessTokenExpiration,
             FullName = user.Name + " " + user.Surname,
-            UserId = user.Id
+            UserId = user.Id,
+            TenantId = user.TenantId
         };
         return Response<MobileUserAccessTokenDto>.Success(accessToken);
     }
@@ -103,7 +106,8 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
             new(JwtRegisteredClaimNames.Email, user.Email),
             new(ClaimTypes.Name, $"{ user.Name} { user.Surname }"),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-            new("user_type", "mobileUser")
+            new("user_type", "mobileUser"),
+            new(CurrentUser.TenantClaim, user.TenantId.ToString())
         };
 
         return claims;

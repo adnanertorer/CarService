@@ -7,13 +7,13 @@ using Adoroid.CarService.Infrastructure.Auth.MobileUser;
 using Adoroid.CarService.Infrastructure.Logging;
 using Adoroid.CarService.Infrastructure.RabbitMqSettings;
 using Adoroid.CarService.Persistence;
-using Adoroid.Core.Application.Exceptions.Middlewares;
+using Poseidon.Core.Application.Exceptions.Middlewares;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Serilog;
 
 
@@ -76,6 +76,7 @@ builder.Services
     })
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
+        options.Events.OnTokenValidated = ValidateTenantClaim;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
@@ -90,6 +91,7 @@ builder.Services
     })
     .AddJwtBearer("MobileUser", options =>
     {
+        options.Events.OnTokenValidated = ValidateTenantClaim;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
@@ -129,7 +131,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3000",
                 "http://localhost:5173",
                 "https://localhost:3000",
-                "https://localhost:5173"
+                "https://localhost:5173",
+                "http://localhost:8081"
             )
             .AllowAnyHeader()
             .AllowAnyMethod()
@@ -140,28 +143,21 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddSwaggerGen(setup =>
 {
-    var jwtSecuritySheme = new OpenApiSecurityScheme
+    const string securitySchemeId = JwtBearerDefaults.AuthenticationScheme;
+    setup.AddSecurityDefinition(securitySchemeId, new OpenApiSecurityScheme
     {
         BearerFormat = "JWT",
-        Name = "JWT Authentication",
+        Name = "Authorization",
         In = ParameterLocation.Header,
         Type = SecuritySchemeType.Http,
-        Scheme = JwtBearerDefaults.AuthenticationScheme,
-        Description = "Put **_ONLY_** yourt JWT Bearer token on textbox below!",
+        Scheme = "bearer",
+        Description = "Enter the JWT access token."
+    });
 
-        Reference = new OpenApiReference
-        {
-            Id = JwtBearerDefaults.AuthenticationScheme,
-            Type = ReferenceType.SecurityScheme
-        }
-    };
-
-    setup.AddSecurityDefinition(jwtSecuritySheme.Reference.Id, jwtSecuritySheme);
-
-    setup.AddSecurityRequirement(new OpenApiSecurityRequirement
-                {
-                    { jwtSecuritySheme, Array.Empty<string>() }
-                });
+    setup.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference(securitySchemeId, document)] = []
+    });
 });
 
 builder.Services.AddAuthorization();
@@ -224,3 +220,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.Run();
+
+static Task ValidateTenantClaim(TokenValidatedContext context)
+{
+    var identity = context.Principal?.Identities.FirstOrDefault(candidate => candidate.IsAuthenticated);
+    if (identity is null || CurrentUser.ReadTenantId(identity) == Guid.Empty)
+        context.Fail("The access token is missing a tenant ID.");
+
+    return Task.CompletedTask;
+}

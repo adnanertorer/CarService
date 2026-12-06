@@ -2,8 +2,8 @@
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Bookings.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Bookings.Commands.Delete;
 
@@ -22,9 +22,7 @@ public class DeleteBookingCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         if(booking.MobileUserId != userId)
             return Response<Guid>.Fail(Common.BusinessMessages.BusinessMessages.UnauthorizedAction);
 
-        booking.IsDeleted = true;
-        booking.DeletedDate = DateTime.UtcNow;
-        booking.DeletedBy = Guid.Parse(currentUser.Id!);
+        booking.SoftDelete(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Response<Guid>.Success(booking.Id);

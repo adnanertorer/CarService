@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Users.Queries.Login;
 
@@ -21,9 +21,14 @@ public class UserLoginQueryHandler(IUnitOfWork unitOfWork, ITokenHandler tokenHa
         if (user is null)
             return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
 
+        var membership = await unitOfWork.Users.GetUserToCompany(user.Id, cancellationToken);
+        if (membership is null)
+            return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
+
         var accessToken = await tokenHandler.CreateAccessToken(new UserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

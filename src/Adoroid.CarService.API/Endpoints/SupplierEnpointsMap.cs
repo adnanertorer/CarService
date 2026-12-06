@@ -5,9 +5,9 @@ using Adoroid.CarService.Application.Features.Suppliers.Commands.Update;
 using Adoroid.CarService.Application.Features.Suppliers.Dtos;
 using Adoroid.CarService.Application.Features.Suppliers.Queries.GetById;
 using Adoroid.CarService.Application.Features.Suppliers.Queries.GetList;
-using Adoroid.Core.Application.Requests;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
+using Poseidon.Core.Application.Requests;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Extensions;
 
 namespace Adoroid.CarService.API.Endpoints;
 
@@ -17,8 +17,8 @@ public static class SupplierEnpointsMap
 
     public static IEndpointRouteBuilder SupplierEndpoint(this IEndpointRouteBuilder builder)
     {
-        builder.MinimalMediatrMapCommand<CreateSupplierCommand, SupplierDto>(apiPath).RequireAuthorization();
-        builder.MinimalMediatrMapCommand<UpdateSupplierCommand, SupplierDto>(apiPath, "PUT").RequireAuthorization();
+        builder.MapPoseidonCommand<CreateSupplierCommand, SupplierDto>(apiPath).RequireAuthorization();
+        builder.MapPoseidonCommand<UpdateSupplierCommand, SupplierDto>(apiPath, "PUT").RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {

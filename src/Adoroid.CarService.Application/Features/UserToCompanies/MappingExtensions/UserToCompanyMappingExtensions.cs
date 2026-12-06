@@ -12,7 +12,7 @@ public static class UserToCompanyMappingExtensions
         {
             Id = userToCompany.Id,
             UserId = userToCompany.UserId,
-            CompanyId = userToCompany.CompanyId,
+            TenantId = userToCompany.TenantId,
             UserType = (CompanyUserTypeEnum)userToCompany.UserType,
             Company = userToCompany.Company?.CompanyFromEntity(),
             User = userToCompany.User?.UserFromEntity()

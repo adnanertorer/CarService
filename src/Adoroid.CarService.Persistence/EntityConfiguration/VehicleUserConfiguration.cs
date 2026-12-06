@@ -12,13 +12,12 @@ public class VehicleUserConfiguration : IEntityTypeConfiguration<VehicleUser>
         builder.Property(b => b.VehicleId).IsRequired();
         builder.Property(b => b.UserId).IsRequired();
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.Vehicle)
             .WithMany(b => b.VehicleUsers)
@@ -29,5 +28,8 @@ public class VehicleUserConfiguration : IEntityTypeConfiguration<VehicleUser>
              .WithMany(c => c.VehicleUsers)
              .HasForeignKey(vu => vu.CustomerId)
              .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.VehicleId, i.CustomerId, i.TenantId })
+        .IsUnique();
     }
 }

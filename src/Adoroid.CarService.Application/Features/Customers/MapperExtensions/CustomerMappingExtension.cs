@@ -10,7 +10,7 @@ public static class CustomerMappingExtension
         return new CustomerDto
         {
             Address = customer.Address,
-            CompanyId = customer.CompanyId,
+            TenantId = customer.TenantId,
             Email = customer.Email,
             Id = customer.Id,
             IsActive = customer.IsActive,

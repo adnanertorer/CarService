@@ -3,8 +3,8 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.Suppliers.Dtos;
 using Adoroid.CarService.Application.Features.Suppliers.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Suppliers.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Suppliers.Commands.Update;
 
@@ -23,8 +23,7 @@ public class UpdateSupplierCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 
         supplier.PhoneNumber = request.PhoneNumber;
         supplier.Address = request.Address;
-        supplier.UpdatedDate = DateTime.UtcNow;
-        supplier.UpdatedBy = Guid.Parse(currentUser.Id!);
+        supplier.MarkAsUpdated(Guid.Parse(currentUser.Id!));
         supplier.ContactName = request.ContactName;
         supplier.Email = request.Email;
         supplier.Name = request.Name;

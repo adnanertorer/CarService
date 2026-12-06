@@ -6,10 +6,9 @@ using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
 using Adoroid.CarService.Application.Features.Bookings.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Bookings.MapperExtensions;
-using Adoroid.Core.Application.Wrappers;
-using Adoroid.Core.Repository.Repositories;
+using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Bookings.Commands.Update;
 
@@ -24,22 +23,18 @@ public class ApproveBookingCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         if (booking == null)
             return Response<BookingDto>.Fail(BusinessExceptionMessages.NotFound);
 
-        var redisKeyPrefix = $"booking:forCompany:{booking.CompanyId}";
+        var redisKeyPrefix = $"booking:forTenant:{booking.TenantId}";
 
-        var companyId = currentUser.ValidCompanyId();
-
-        if (currentUser.UserType == "company" && companyId == booking.CompanyId)
+        if (currentUser.UserType == "company")
         {
             booking.Status = (int)BookingStatusEnum.Approved;
             booking.CompanyMessage = request.CompanyMessage;
-            booking.UpdatedDate = DateTime.UtcNow;
-            booking.UpdatedBy = Guid.Parse(currentUser.Id!);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             var resultDto = booking.FromEntity();
 
-            logger.LogInformation("Booking with ID {BookingId} approved by company {CompanyId}.", request.BookingId, companyId);
+            logger.LogInformation("Booking with ID {BookingId} approved by company {TenantId}.", request.BookingId, booking.TenantId);
 
             try
             {

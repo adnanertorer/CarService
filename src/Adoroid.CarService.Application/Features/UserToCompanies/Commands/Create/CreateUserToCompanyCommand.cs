@@ -4,12 +4,12 @@ using Adoroid.CarService.Application.Features.UserToCompanies.Dtos;
 using Adoroid.CarService.Application.Features.UserToCompanies.ExceptionMessages;
 using Adoroid.CarService.Application.Features.UserToCompanies.MappingExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Wrappers;
+using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.UserToCompanies.Commands.Create;
 
-public record CreateUserToCompanyCommand(Guid CompanyId, int CompanyUserType) 
+public record CreateUserToCompanyCommand(int CompanyUserType)
     : IRequest<Response<UserToCompanyDto>>;
 
 public class CreateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
@@ -17,22 +17,14 @@ public class CreateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentU
 {
     public async Task<Response<UserToCompanyDto>> Handle(CreateUserToCompanyCommand request, CancellationToken cancellationToken)
     {
-        var companyExist = await unitOfWork.Companies.IsCompanyExistsAsync(request.CompanyId, cancellationToken);
-        if (!companyExist)
-            return Response<UserToCompanyDto>.Fail(BusinessExceptionMessages.CompanyNotFound);
-
-        var isExist = await unitOfWork.UserToCompanies.IsExists(Guid.Parse(currentUser.Id!), request.CompanyId, cancellationToken);
+        var isExist = await unitOfWork.UserToCompanies.IsExists(Guid.Parse(currentUser.Id!), cancellationToken);
 
         if (isExist)
             return Response<UserToCompanyDto>.Fail(BusinessExceptionMessages.AlreadyExists);
 
         var entity = new UserToCompany
         {
-            CompanyId = request.CompanyId,
-            IsDeleted = false,
             UserId = Guid.Parse(currentUser.Id!),
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow,
             UserType = request.CompanyUserType
         };
 

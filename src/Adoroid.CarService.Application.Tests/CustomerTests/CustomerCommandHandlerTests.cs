@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Features.Customers.Abstracts;
 using Adoroid.CarService.Application.Features.Customers.Commands.Create;
 using Adoroid.CarService.Application.Features.Customers.Commands.Delete;
 using Adoroid.CarService.Application.Features.Customers.Commands.Update;
@@ -7,17 +6,20 @@ using Adoroid.CarService.Application.Features.Customers.Queries.GetById;
 using Adoroid.CarService.Application.Features.Customers.Queries.GetList;
 using Adoroid.CarService.Application.Tests.Data;
 using Adoroid.CarService.Application.Tests.Helpers;
+using Adoroid.CarService.Domain.Entities;
 using Adoroid.CarService.Persistence;
 using Adoroid.CarService.Persistence.Repositories;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Moq;
+using Poseidon.Core.Contracts.Auth;
+using Poseidon.Core.Contracts.Tenancy;
 
 namespace Adoroid.CarService.Application.Tests.CustomerTests;
 
 public class CustomerCommandHandlerTests : IDisposable
 {
     private readonly IUnitOfWork _unitOfWork;
-    private readonly ICustomerRepository _customerRepository;
     private readonly CreateCustomerCommandHandler _handler;
     private readonly UpdateCustomerCommandHandler _updateHandler;
     private readonly DeleteCustomerCommandHandler _deleteHandler;
@@ -30,20 +32,24 @@ public class CustomerCommandHandlerTests : IDisposable
         var optionsBuilder = new DbContextOptionsBuilder<CarServiceDbContext>()
            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString());
 
-        _dbContext = new CarServiceDbContext(optionsBuilder.Options);
-
-        _unitOfWork = new UnitOfWork(_dbContext);
-        _customerRepository = new CustomerRepository(_dbContext);
-        _unitOfWork.Customers = _customerRepository;
-        
         var userId = UserData.User.Id.ToString();
-        var companyId = CompanyData.Company.Id.ToString();
-        var currentUser = CurrentUserMockHelper.Create(userId, companyId).Object;
+        var tenantProvider = new Mock<ICurrentTenantProvider<Guid>>();
+        tenantProvider.SetupGet(provider => provider.TenantId).Returns(CompanyData.Company.Id);
+        var userProvider = new Mock<ICurrentUserProvider<Guid>>();
+        userProvider.SetupGet(provider => provider.UserId).Returns(UserData.User.Id);
+
+        _dbContext = new CarServiceDbContext(optionsBuilder.Options, tenantProvider.Object);
+        _dbContext.Cities.Add(new City { Id = 41, Name = "Kocaeli" });
+        _dbContext.Districts.Add(new District { Id = 409, CityId = 41, Name = "İzmit", CityName = "Kocaeli" });
+        _dbContext.SaveChanges();
+        _unitOfWork = new UnitOfWork(_dbContext, userProvider.Object, tenantProvider.Object);
+
+        var currentUser = CurrentUserMockHelper.Create(userId).Object;
         _handler = new CreateCustomerCommandHandler(_unitOfWork, currentUser);
         _updateHandler = new UpdateCustomerCommandHandler(_unitOfWork, currentUser);
         _deleteHandler = new DeleteCustomerCommandHandler(_unitOfWork, currentUser);
         _getByIdHandler = new CustomerGetByIdQueryHandler(_unitOfWork);
-        _getListHandler = new GetCustomerListQueryHandler(_unitOfWork, currentUser);
+        _getListHandler = new GetCustomerListQueryHandler(_unitOfWork);
     }
 
     [Fact]
@@ -213,7 +219,7 @@ public class CustomerCommandHandlerTests : IDisposable
         result.Succeeded.Should().BeTrue();
         result.Data.Should().NotBeNull();
 
-        var getListCommand = new GetCustomerListQuery(new Core.Application.Requests.PageRequest { IsAllItems = false,
+        var getListCommand = new GetCustomerListQuery(new Poseidon.Core.Application.Requests.PageRequest { IsAllItems = false,
         PageIndex = 0, PageSize = 10}, "John");
 
         //Act

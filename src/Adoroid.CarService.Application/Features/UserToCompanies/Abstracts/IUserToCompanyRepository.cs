@@ -1,12 +1,13 @@
 ﻿using Adoroid.CarService.Domain.Entities;
+using Poseidon.Core.Contracts.Tenancy;
 
 namespace Adoroid.CarService.Application.Features.UserToCompanies.Abstracts;
 
-public interface IUserToCompanyRepository
+public interface IUserToCompanyRepository : ITenantRepository<UserToCompany, Guid, Guid>,
+    IAsyncTenantRepository<UserToCompany, Guid, Guid>
 {
-    Task AddAsync(UserToCompany userToCompany, CancellationToken cancellationToken);
-    Task<bool> IsExists(Guid userId, Guid companyId, CancellationToken cancellationToken);
+    Task<bool> IsExists(Guid userId, CancellationToken cancellationToken);
     Task<UserToCompany?> GetByIdAsync(Guid id, bool asNoTracking, CancellationToken cancellationToken);
     Task<UserToCompany?> GetByIdWithIncludedAsync(Guid id, bool asNoTracking, CancellationToken cancellationToken);
-    IQueryable<UserToCompany> GetQueryable(Guid companyId);
+    IQueryable<UserToCompany> GetQueryable();
 }
