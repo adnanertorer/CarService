@@ -131,7 +131,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:3000",
                 "http://localhost:5173",
                 "https://localhost:3000",
-                "https://localhost:5173"
+                "https://localhost:5173",
+                "http://localhost:8081"
             )
             .AllowAnyHeader()
             .AllowAnyMethod()
