@@ -1,8 +1,8 @@
-﻿using Adoroid.Core.Repository.Repositories;
+﻿using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
-public class Supplier : Entity<Guid>
+public class Supplier : TenantEntity<Guid, Guid>
 {
     public Supplier()
     {

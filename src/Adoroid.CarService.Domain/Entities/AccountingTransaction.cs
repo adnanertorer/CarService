@@ -1,8 +1,8 @@
-﻿using Adoroid.Core.Repository.Repositories;
+﻿using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
-public class AccountingTransaction : Entity<Guid>
+public class AccountingTransaction : TenantEntity<Guid, Guid>
 {
     public Guid AccountOwnerId { get; set; }
     public int AccountOwnerType { get; set; } // "customer" or "mobileUser"

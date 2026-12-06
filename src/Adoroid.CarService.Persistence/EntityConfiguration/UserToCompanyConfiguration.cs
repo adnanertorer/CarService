@@ -23,12 +23,14 @@ public class UserToCompanyConfiguration : IEntityTypeConfiguration<UserToCompany
             .HasForeignKey(i => i.CompanyId)
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
+        builder.HasIndex(i => new { i.UserId, i.CompanyId, i.TenantId })
+        .IsUnique();
     }
 }

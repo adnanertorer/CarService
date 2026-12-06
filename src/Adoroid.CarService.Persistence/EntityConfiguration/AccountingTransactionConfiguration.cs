@@ -19,13 +19,12 @@ public class AccountingTransactionConfiguration : IEntityTypeConfiguration<Accou
         builder.Property(b => b.TransactionDate).IsRequired();
         builder.Property(b => b.Description).HasMaxLength(250);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.Company)
          .WithMany(c => c.AccountingTransactions)

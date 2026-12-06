@@ -20,13 +20,12 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(b => b.Status).IsRequired().HasDefaultValue(0);
         builder.Property(b => b.CompanyMessage).HasMaxLength(500);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.MobileUser)
             .WithMany(b => b.Bookings)
@@ -37,5 +36,8 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
             .WithMany(b => b.Bookings)
             .HasForeignKey(b => b.CompanyId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.MobileUserId, i.CompanyId, i.TenantId })
+        .IsUnique();
     }
 }

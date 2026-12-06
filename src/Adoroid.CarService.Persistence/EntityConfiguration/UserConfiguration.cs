@@ -18,12 +18,14 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(b => b.OtpCode).HasMaxLength(6);
         builder.Property(b => b.IsActive).HasDefaultValue(false);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
 
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
+        builder.HasIndex(i => new { i.Email, i.PhoneNumber, i.TenantId })
+           .IsUnique();
     }
 }

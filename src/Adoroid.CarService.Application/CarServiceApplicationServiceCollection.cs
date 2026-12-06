@@ -1,15 +1,11 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions.Auth;
-using Adoroid.CarService.Application.Features.Companies.Commands.Create;
-using Adoroid.CarService.Application.Features.Companies.Commands.Create.Validators;
-using Adoroid.Core.Application.Pipelines.Validation;
-using Adoroid.Core.Application.Rules;
+﻿using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create;
+using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create.Validators;
+using Adoroid.CarService.Application.Features.Users.Queries.Login;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using MinimalMediatR.Behaviors;
-using MinimalMediatR.Core;
-using MinimalMediatR.Extensions;
-using System.Reflection;
+using Poseidon.Core.Application.Extensions;
+using Poseidon.Core.Application.Pipelines.Validations;
 
 namespace Adoroid.CarService.Application;
 
@@ -17,24 +13,9 @@ public static class CarServiceApplicationServiceCollection
 {
     public static IServiceCollection AddCarServiceApplication(this IServiceCollection services, IConfiguration configuration)
     {
-        services.AddScoped<ICurrentUser, CurrentUser>();
-        services.AddSubClassesOfType(Assembly.GetExecutingAssembly(), type: typeof(BaseBusinessRule));
-        services.AddMinimalMediatR(Assembly.GetExecutingAssembly());
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(LoggingBehavior<,>));
-        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(RequestValidationBehavior<,>));
-        services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
-        return services;
-    }
+        services.AddPoseidonApplication(typeof(UserLoginQueryHandler).Assembly, typeof(RequestValidationBehavior<,>).Assembly);
+        services.AddScoped<IValidator<CreateClaimCommand>, CreateClaimCommandValidator>();
 
-    private static IServiceCollection AddSubClassesOfType(this IServiceCollection services, Assembly assembly, Type type,
-    Func<IServiceCollection, Type, IServiceCollection>? addWithLifeCycle = null)
-    {
-        var types = assembly.GetTypes().Where(t => t.IsSubclassOf(type) && type != t).ToList();
-        foreach (var item in types)
-            if (addWithLifeCycle == null)
-                services.AddScoped(item);
-            else
-                addWithLifeCycle(services, type);
         return services;
     }
 }

@@ -20,13 +20,12 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
         builder.Property(b => b.TaxNumber).HasMaxLength(20);
         builder.Property(b => b.TaxOffice).HasMaxLength(150);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.Company)
           .WithMany(c => c.Suppliers)
@@ -42,5 +41,8 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
             .WithMany(c => c.Suppliers)
             .HasForeignKey(b => b.DistrictId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.Email, i.PhoneNumber, i.TenantId })
+        .IsUnique();
     }
 }

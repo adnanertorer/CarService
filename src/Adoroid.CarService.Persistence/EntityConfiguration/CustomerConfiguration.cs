@@ -19,13 +19,12 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(b => b.TaxOffice).HasMaxLength(150);
         builder.Property(b => b.TaxNumber).HasMaxLength(16);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(b => b.Company)
             .WithMany(c => c.Customers)
@@ -41,6 +40,9 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
             .WithMany(c => c.Customers)
             .HasForeignKey(b => b.DistrictId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasIndex(i => new { i.Email, i.Phone, i.TenantId })
+            .IsUnique();
 
     }
 }

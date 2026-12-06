@@ -19,13 +19,12 @@ public class MobileUserConfiguration : IEntityTypeConfiguration<MobileUser>
         builder.Property(c => c.Address).HasMaxLength(200);
         builder.Property(c => c.ProfilePicture).HasMaxLength(200);
 
-        builder.Property(i => i.CreatedDate).IsRequired();
+        builder.Property(i => i.TenantId).IsRequired();
+        builder.Property(i => i.CreatedAt).IsRequired();
         builder.Property(c => c.CreatedBy).IsRequired().HasMaxLength(64);
 
         builder.Property(c => c.UpdatedBy).HasMaxLength(64);
         builder.Property(c => c.DeletedBy).HasMaxLength(64);
-
-        builder.HasQueryFilter(c => c.IsDeleted == false || c.DeletedDate == null);
 
         builder.HasOne(i => i.City)
             .WithMany(i => i.MobileUsers)
@@ -36,5 +35,8 @@ public class MobileUserConfiguration : IEntityTypeConfiguration<MobileUser>
             .WithMany(i => i.MobileUsers)
             .HasForeignKey(i => i.DistrictId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(i => new { i.Email, i.PhoneNumber, i.TenantId })
+        .IsUnique();
     }
 }

@@ -1,8 +1,8 @@
-using Adoroid.Core.Repository.Repositories;
+using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
-public class MobileUser : Entity<Guid>
+public class MobileUser : TenantEntity<Guid, Guid>
 {
     public MobileUser()
     {
