@@ -10,31 +10,23 @@ namespace Adoroid.CarService.Persistence;
 
 public class CarServiceDbContext : DbContext
 {
-    private readonly ICurrentTenantProvider<Guid> _currentTenantProvider;
+    private readonly ICurrentTenantProvider<Guid>? _currentTenantProvider;
     private readonly AuditSaveChangesInterceptor? auditInterceptor;
-    private Guid CurrentTenantId => _currentTenantProvider.TenantId;
+    private Guid? CurrentTenantId
+    {
+        get
+        {
+            var tenantId = _currentTenantProvider?.TenantId;
+            return tenantId == Guid.Empty ? null : tenantId;
+        }
+    }
     internal bool UsesSaveChangesAudit => auditInterceptor is not null;
 
-    public CarServiceDbContext(DbContextOptions<CarServiceDbContext> options) : this(options: options, currentTenantProvider : null)
-    {
-
-    }
-
     public CarServiceDbContext(DbContextOptions<CarServiceDbContext> options,
-        ICurrentTenantProvider<Guid> currentTenantProvider) : this(options, currentTenantProvider, null)
+        ICurrentTenantProvider<Guid>? currentTenantProvider = null, AuditSaveChangesInterceptor? auditInterceptor = null)
+        : base(options)
     {
-    }
-
-    public CarServiceDbContext(DbContextOptions<CarServiceDbContext> options,
-        ICurrentTenantProvider<Guid> currentTenantProvider, AuditSaveChangesInterceptor? auditInterceptor)
-        : this(options, currentTenantProvider, auditInterceptor, null)
-    {
-    }
-
-    public CarServiceDbContext(DbContextOptions<CarServiceDbContext> options,
-        ICurrentTenantProvider<Guid> currentTenantProvider, AuditSaveChangesInterceptor? auditInterceptor) : base(options)
-    {
-        this._currentTenantProvider = currentTenantProvider;
+        _currentTenantProvider = currentTenantProvider;
         this.auditInterceptor = auditInterceptor;
     }
 

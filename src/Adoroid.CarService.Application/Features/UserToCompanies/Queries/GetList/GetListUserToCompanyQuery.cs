@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.UserToCompanies.Dtos;
 using Adoroid.CarService.Application.Features.UserToCompanies.MappingExtensions;
@@ -13,14 +12,12 @@ namespace Adoroid.CarService.Application.Features.UserToCompanies.Queries.GetLis
 public record GetListUserToCompanyQuery(PageRequest PageRequest)
     : IRequest<Response<Paginate<UserToCompanyDto>>>;
 
-public class GetListUserToCompanyQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class GetListUserToCompanyQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetListUserToCompanyQuery, Response<Paginate<UserToCompanyDto>>>
 {
     public async Task<Response<Paginate<UserToCompanyDto>>> Handle(GetListUserToCompanyQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var query = unitOfWork.UserToCompanies.GetQueryable(companyId);
+        var query = unitOfWork.UserToCompanies.GetQueryable();
 
             var result = await query
                 .OrderByDescending(i => i.CreatedDate)

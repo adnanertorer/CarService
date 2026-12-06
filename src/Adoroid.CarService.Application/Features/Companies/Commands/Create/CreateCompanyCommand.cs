@@ -30,10 +30,7 @@ public class CreateCompanyCommandHandler(IUnitOfWork unitOfWork) : IRequestHandl
             CompanyEmail = request.CompanyEmail,
             CompanyName = request.CompanyName,
             CompanyPhone = request.CompanyPhone,
-            CreatedBy = Guid.NewGuid(), 
-            CreatedDate = DateTime.UtcNow,
             DistrictId = request.DistrictId,
-            IsDeleted = false,
             TaxNumber = request.TaxNumber,
             TaxOffice = request.TaxOffice
         };

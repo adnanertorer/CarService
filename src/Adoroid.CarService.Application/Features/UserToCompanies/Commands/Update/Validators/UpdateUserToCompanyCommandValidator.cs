@@ -15,8 +15,5 @@ public class UpdateUserToCompanyCommandValidator : AbstractValidator<UpdateUserT
             .NotNull()
             .WithMessage(string.Format(ValidationMessages.Required, "Kullanıcı tipi"));
 
-        RuleFor(x => x.CompanyId)
-            .NotNull()
-            .WithMessage(string.Format(ValidationMessages.Required, "Firma Id"));
     }
 }

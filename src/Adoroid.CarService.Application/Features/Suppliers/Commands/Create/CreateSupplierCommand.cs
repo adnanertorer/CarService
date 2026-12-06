@@ -18,8 +18,6 @@ public class CreateSupplierCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 {
     public async Task<Response<SupplierDto>> Handle(CreateSupplierCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var isExist = await unitOfWork.Suppliers.IsExist(request.Name, request.ContactName, request.PhoneNumber, cancellationToken);
 
         if (isExist)
@@ -28,7 +26,6 @@ public class CreateSupplierCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         var supplier = new Supplier
         {
             Address = request.Address,
-            CompanyId = companyId,
             Name = request.Name,
             ContactName = request.ContactName,
             CreatedBy = Guid.Parse(currentUser.Id!),

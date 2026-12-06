@@ -15,8 +15,6 @@ public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 {
     public async Task<Response<Guid>> Handle(DeleteSubServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var entity = await unitOfWork.SubServices.GetByIdAsync(request.Id, false, cancellationToken);
 
         if (entity is null)

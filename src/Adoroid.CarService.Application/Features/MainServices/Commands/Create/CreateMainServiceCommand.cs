@@ -19,8 +19,6 @@ public class CreateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
 {
     public async Task<Response<MainServiceDto>> Handle(CreateMainServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var vehicle = await unitOfWork.Vehicles.GetByIdAsync(request.VehicleId, true, cancellationToken);
 
         if (vehicle is null)
@@ -36,7 +34,6 @@ public class CreateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
             ServiceDate = request.ServiceDate,
             VehicleId = request.VehicleId,
             ServiceStatus = (int)MainServiceStatusEnum.Opened,
-            CompanyId = companyId,
             Kilometers = request.Kilometer
         };
 

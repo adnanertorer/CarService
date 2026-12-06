@@ -28,10 +28,7 @@ public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelp
             Surname = request.Surname,
             Email = request.Email,
             Password = encryptedPassword,
-            PhoneNumber = request.PhoneNumber,
-            CreatedBy = new Guid(),
-            CreatedDate = DateTime.UtcNow,
-            IsDeleted = false
+            PhoneNumber = request.PhoneNumber
         };
 
         await unitOfWork.Users.AddAsync(user, cancellationToken);
@@ -40,6 +37,7 @@ public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelp
         return Response<UserDto>.Success(new UserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

@@ -7,10 +7,6 @@ public class CreateBookingCommandValidator : AbstractValidator<CreateBookingComm
 {
     public CreateBookingCommandValidator()
     {
-        RuleFor(x => x.CompanyId)
-            .NotNull()
-            .WithMessage(string.Format(ValidationMessages.Required, "Firma Id"));
-
         RuleFor(x => x.BookingDate)
             .NotNull()
             .WithMessage(string.Format(ValidationMessages.Required, "Randevu tarihi"))

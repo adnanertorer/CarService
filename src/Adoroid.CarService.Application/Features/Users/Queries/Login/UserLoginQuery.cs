@@ -21,9 +21,14 @@ public class UserLoginQueryHandler(IUnitOfWork unitOfWork, ITokenHandler tokenHa
         if (user is null)
             return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
 
+        var membership = await unitOfWork.Users.GetUserToCompany(user.Id, cancellationToken);
+        if (membership is null)
+            return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
+
         var accessToken = await tokenHandler.CreateAccessToken(new UserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

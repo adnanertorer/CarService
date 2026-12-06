@@ -14,7 +14,6 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
         builder.Property(b => b.PhoneNumber).IsRequired().HasMaxLength(20);
         builder.Property(b => b.Email).HasMaxLength(60);
         builder.Property(b => b.Address).HasMaxLength(250);
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.CityId).IsRequired();
         builder.Property(b => b.DistrictId).IsRequired();
         builder.Property(b => b.TaxNumber).HasMaxLength(20);
@@ -29,7 +28,7 @@ public class SupplierConfiguration : IEntityTypeConfiguration<Supplier>
 
         builder.HasOne(b => b.Company)
           .WithMany(c => c.Suppliers)
-          .HasForeignKey(b => b.CompanyId)
+          .HasForeignKey(b => b.TenantId)
           .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(b => b.City)

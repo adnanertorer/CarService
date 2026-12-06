@@ -15,8 +15,6 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
     {
         public async Task<Response<Guid>> Handle(DeleteMainServiceCommand request, CancellationToken cancellationToken)
         {
-            var companyId = currentUser.ValidCompanyId();
-
             var entity = await unitOfWork.MainServices.GetByIdAsync(request.Id, false, cancellationToken);
 
             if (entity is null)

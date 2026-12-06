@@ -4,27 +4,26 @@ using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
 using Adoroid.CarService.Application.Features.AccountTransactions.ExceptionMessages;
-using Adoroid.Core.Application.Wrappers;
-using MinimalMediatR.Core;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Features.AccountTransactions.Queries.GetCustomerTransactions;
 
 public record GetCustomerDebtQuery(Guid CustomerId) : IRequest<Response<CustomerDebtDto>>;
 
-public class GetCustomerDebtQueryHandler(ICurrentUser currentUser, IUnitOfWork unitOfWork) : IRequestHandler<GetCustomerDebtQuery, Response<CustomerDebtDto>>
+public class GetCustomerDebtQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetCustomerDebtQuery, Response<CustomerDebtDto>>
 {
     public async Task<Response<CustomerDebtDto>> Handle(GetCustomerDebtQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
 
         var customer = await unitOfWork.Customers.GetByIdAsync(request.CustomerId, true, cancellationToken);
 
         if (customer is null)
             return Response<CustomerDebtDto>.Fail(BusinessExceptionMessages.CustomerNotFound);
 
-        var balance = await unitOfWork.AccountTransactions.GetBalanceAsync(request.CustomerId, companyId, cancellationToken);
+        var balance = await unitOfWork.AccountTransactions.GetBalanceAsync(request.CustomerId, cancellationToken);
 
-        var transactions = unitOfWork.AccountTransactions.GetByCustomerId(companyId, request.CustomerId, true);
+        var transactions = unitOfWork.AccountTransactions.GetByCustomerId(request.CustomerId, asNoTracking: true);
 
         var customerIds = transactions
             .Where(t => t.AccountOwnerType == (int)AccountOwnerTypeEnum.Customer && t.AccountOwnerId == request.CustomerId)
@@ -56,7 +55,7 @@ public class GetCustomerDebtQueryHandler(ICurrentUser currentUser, IUnitOfWork u
             TransactionDate = t.TransactionDate,
             Description = t.Description,
             TransactionType = t.TransactionType,
-            CompanyId = companyId
+            TenantId = t.TenantId
         }).ToList();
 
         return Response<CustomerDebtDto>.Success(new CustomerDebtDto

@@ -15,8 +15,7 @@ public static class CarServicePersistenceServiceCollection
         services.AddScoped<ISubServiceReportRepository, SubServiceReportRepository>();
         services.AddDbContext<CarServiceDbContext>(options =>
         {
-            options.UseNpgsql(configuration.GetConnectionString("DefaultConnectionString"),
-                m => m.MigrationsAssembly("Adoroid.CarService.API"));
+            options.UseNpgsql(configuration.GetConnectionString("DefaultConnectionString"));
         });
 
         services.AddScoped<AuditSaveChangesInterceptor>();

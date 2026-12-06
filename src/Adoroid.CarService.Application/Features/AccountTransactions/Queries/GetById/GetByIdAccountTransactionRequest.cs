@@ -34,6 +34,7 @@ public class GetByIdAccountTransactionRequestHandler(IUnitOfWork unitOfWork)
         {
             OwnerName = ownerName,
             Id = result.Id,
+            TenantId = result.TenantId,
             AccountOwnerId = result.AccountOwnerId,
             AccountOwnerType = result.AccountOwnerType,
             Debt = result.Debt,

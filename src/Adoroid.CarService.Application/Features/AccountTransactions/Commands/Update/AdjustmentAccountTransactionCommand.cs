@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Abstractions.Caching;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
@@ -7,23 +6,26 @@ using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
 using Adoroid.CarService.Application.Features.AccountTransactions.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MainServices.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Adoroid.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
-using MinimalMediatR.Core;
-using System.ComponentModel.Design;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Features.AccountTransactions.Commands.Update;
 
 public record AdjustmentAccountTransactionCommand(Guid Id) : IRequest<Response<AccountTransactionDto>>;
 
-public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
+public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork,
     ILogger<AdjustmentAccountTransactionCommandHandler> logger, ICacheService cacheService)
     : IRequestHandler<AdjustmentAccountTransactionCommand, Response<AccountTransactionDto>>
 {
     const string redisKeyPrefix = "mainservice:list";
     public async Task<Response<AccountTransactionDto>> Handle(AdjustmentAccountTransactionCommand request, CancellationToken cancellationToken)
     {
-        var entity = await unitOfWork.AccountTransactions.GetByIdAsync(request.Id, false, cancellationToken);
+        var accountTransactionRepository = unitOfWork.AccountTransactions;
+        var mainServiceRepository = unitOfWork.MainServices;
+
+        var entity = await accountTransactionRepository.GetAsync(i => i.Id == request.Id, enableTracking: true,
+            cancellationToken: cancellationToken);
 
         if (entity is null)
             return Response<AccountTransactionDto>.Fail(BusinessExceptionMessages.NotFound);
@@ -46,9 +48,6 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork, 
         var accountOwnerType = (AccountOwnerTypeEnum)entity.AccountOwnerType;
 
         var accountTransaction = new AccountingTransaction();
-        accountTransaction.CompanyId = Guid.Parse(currentUser.CompanyId!);
-        accountTransaction.CreatedBy = Guid.Parse(currentUser.Id!);
-        accountTransaction.CreatedDate = DateTime.UtcNow;
         accountTransaction.AccountOwnerId = accountOwnerId;
         accountTransaction.AccountOwnerType = (int)accountOwnerType;
         accountTransaction.TransactionType = (int)TransactionTypeEnum.Adjustment;
@@ -57,23 +56,22 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork, 
         {
             accountTransaction.Claim = oldClaim * -1;
             accountTransaction.Debt = 0;
-            balance = await unitOfWork.AccountTransactions.GetBalanceWithAmounAsync(accountOwnerId, Guid.Parse(currentUser.CompanyId!), accountTransaction.Claim, cancellationToken);
+            balance = await accountTransactionRepository.GetBalanceWithAmountAsync(accountOwnerId, accountTransaction.Claim, cancellationToken);
         }
         else
         {
             accountTransaction.Claim = 0;
             accountTransaction.Debt = oldDebt * -1;
-            balance = await unitOfWork.AccountTransactions.GetBalanceWithAmounAsync(accountOwnerId, Guid.Parse(currentUser.CompanyId!), accountTransaction.Debt, cancellationToken);
+            balance = await accountTransactionRepository.GetBalanceWithAmountAsync(accountOwnerId, accountTransaction.Debt, cancellationToken);
         }
 
         accountTransaction.Balance = balance;
         accountTransaction.Description = $"Hesap düzeltmesi. {mainService.Vehicle?.Plate} plaka numaralı araç için yapılan hizmet işlemi iptal edildi.";
         accountTransaction.TransactionDate = DateTime.UtcNow;
         accountTransaction.MainServiceId = mainService.Id;
-        accountTransaction.IsDeleted = false;
         accountTransaction.AdjustedTransactionId = entity.Id;
 
-        await unitOfWork.AccountTransactions.AddAsync(accountTransaction, cancellationToken);
+        await accountTransactionRepository.AddAsync(accountTransaction, cancellationToken);
 
         string ownerName = string.Empty;
 
@@ -110,7 +108,7 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork, 
         try
         {
             var mainServiceDto = mainService.FromEntity();
-            await cacheService.UpdateToListAsync($"{redisKeyPrefix}:{Guid.Parse(currentUser.CompanyId!)}", request.Id.ToString(), mainServiceDto, null);
+            await cacheService.UpdateToListAsync($"{redisKeyPrefix}:{entity.TenantId}", request.Id.ToString(), mainServiceDto, null);
         }
         catch (Exception ex)
         {
@@ -125,11 +123,10 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork, 
             AccountOwnerId = accountTransaction.AccountOwnerId,
             AccountOwnerType = accountTransaction.AccountOwnerType,
             Balance = accountTransaction.Balance,
-            Claim = accountTransaction.Claim,
-            CompanyId = accountTransaction.CompanyId,
             Debt = accountTransaction.Debt,
             Description = accountTransaction.Description,
             Id = accountTransaction.Id,
+            TenantId = accountTransaction.TenantId,
             OwnerName = ownerName,
             TransactionDate = accountTransaction.TransactionDate,
             TransactionType = accountTransaction.TransactionType

@@ -17,7 +17,7 @@ public static class CompanyServiceMappingExtensions
                 CompanyPhone = companyService.Company.CompanyPhone,
                 Id = companyService.Company.Id
             } : null,
-            CompanyId = companyService.CompanyId,
+            TenantId = companyService.TenantId,
             Id = companyService.Id,
             MasterService = companyService.MasterService != null ? new MasterServiceDto
             {

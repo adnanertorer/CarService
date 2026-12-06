@@ -3,7 +3,7 @@ using Adoroid.CarService.Application.Features.Bookings.Commands.Create;
 using Adoroid.CarService.Application.Features.Bookings.Commands.Delete;
 using Adoroid.CarService.Application.Features.Bookings.Commands.Update;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
-using Adoroid.CarService.Application.Features.Bookings.Qeries.GetByCompanyId;
+using Adoroid.CarService.Application.Features.Bookings.Qeries.GetTenantBookings;
 using Adoroid.CarService.Application.Features.Bookings.Qeries.GetByMobileUserIdQuery;
 using Adoroid.Core.Application.Requests;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -36,7 +36,7 @@ public static class BookingEndpointsMap
 
         builder.MapGet(apiPath + "/get-by-company", async ([AsParameters] PageRequest pageRequest, IMediator mediator, CancellationToken cancellationToken) =>
         {
-            var result = await mediator.Send(new GetByCompanyIdAsyncQuery(pageRequest), cancellationToken);
+            var result = await mediator.Send(new GetTenantBookingsQuery(pageRequest), cancellationToken);
             return result.ToResult();
         }).RequireAuthorization();
 

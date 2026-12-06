@@ -20,8 +20,6 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
 {
     public async Task<Response<MainServiceDto>> Handle(UpdateMainServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var userId = Guid.Parse(currentUser.Id!);
 
         var entity = await unitOfWork.MainServices.GetByIdWithVehiclesAsync(request.Id, false, cancellationToken);
@@ -68,14 +66,11 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
                 temporaryUser = true;
             }
 
-            balance = await unitOfWork.AccountTransactions.GetBalanceAsync(vehicleUserId!.Value, companyId, cancellationToken);
+            balance = await unitOfWork.AccountTransactions.GetBalanceAsync(vehicleUserId!.Value, cancellationToken);
 
             var accountTransaction = new AccountingTransaction();
             accountTransaction.Balance = balance + entity.Cost;
             accountTransaction.Claim = 0;
-            accountTransaction.CompanyId = companyId;
-            accountTransaction.CreatedBy = userId;
-            accountTransaction.CreatedDate = DateTime.UtcNow;
             accountTransaction.AccountOwnerId = vehicleUserId.Value;
 
             if (!temporaryUser)
@@ -87,7 +82,6 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
                 accountTransaction.AccountOwnerType = (int)AccountOwnerTypeEnum.Customer;
             }
             accountTransaction.Debt = entity.Cost;
-            accountTransaction.IsDeleted = false;
             accountTransaction.TransactionType = (int)TransactionTypeEnum.Payable;
             accountTransaction.TransactionDate = DateTime.UtcNow;
             accountTransaction.Description = $"Servis ücreti: {entity.Cost} TL. Araç: {entity.Vehicle.Plate} - {entity.Vehicle.Model} - {entity.Vehicle.Brand}";

@@ -14,7 +14,6 @@ public class MainService : TenantEntity<Guid, Guid>
     public decimal? MaterialCost { get; set; }
     public decimal Cost { get; set; }
     public int ServiceStatus { get; set; }
-    public Guid CompanyId { get; set; }
     public decimal? Kilometers { get; set; }
 
     public Vehicle? Vehicle { get; set; }

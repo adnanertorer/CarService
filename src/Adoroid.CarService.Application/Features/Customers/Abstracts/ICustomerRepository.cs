@@ -1,28 +1,28 @@
 ﻿using Adoroid.CarService.Application.Features.Customers.Dtos;
 using Adoroid.CarService.Domain.Entities;
+using Poseidon.Core.Contracts.Tenancy;
+using Poseidon.Core.Repositories.Paging;
 
 namespace Adoroid.CarService.Application.Features.Customers.Abstracts;
 
-public interface ICustomerRepository
+public interface ICustomerRepository : ITenantRepository<Customer, Guid, Guid>, IAsyncTenantRepository<Customer, Guid, Guid>
 {
-    Task<bool> IsCustomerExistsAsync(Guid companyId, string phone, string? email,
-        CancellationToken cancellationToken);
+    Task<(Customer Customer, List<(VehicleUser VehicleUser, Vehicle Vehicle)> VehicleUsers)>
+        GetWithVehicleUsersAsync(Guid customerId, CancellationToken cancellationToken);
+    Task<bool> IsExistingSameInfo(string phone, string? email, Guid? customerId = null, CancellationToken cancellationToken = default);
+
+    Task<bool> IsCustomerExistsAsync(string phone, string? email,
+        CancellationToken cancellationToken = default);
     Task<Customer?> GetByIdAsync(Guid customerId, bool asNoTracking = true, 
         CancellationToken cancellationToken = default);
 
     Task<Customer?> GetByMobileUserIdAsync(Guid mobileUserId, bool asNoTracking = true,
         CancellationToken cancellationToken = default);
 
-    Task AddAsync(Customer customer, CancellationToken cancellationToken);
-
-    Task<(Customer Customer, List<(VehicleUser VehicleUser, Vehicle Vehicle)> VehicleUsers)> 
-        GetWithVehicleUsersAsync(Guid customerId, CancellationToken cancellationToken);
-
-    IQueryable<Customer> GetAllWithIncludes(Guid companyId);
-    Task<string> GetNameByIdAsync(Guid customerId, CancellationToken cancellationToken);
-    IQueryable<Customer> GetByCompanyId(Guid companyId);
-    Task<Dictionary<Guid, string>> GetCustomerNames(List<Guid> guids, CancellationToken cancellationToken);
+    Task<Paginate<Customer>> GetAllWithIncludes(int pageSize, int pageNumber, CancellationToken cancellationToken = default);
+    Task<string> GetNameByIdAsync(Guid customerId, CancellationToken cancellationToken = default);
+    IQueryable<Customer> GetActive();
+    Task<Dictionary<Guid, string>> GetCustomerNames(List<Guid> guids, CancellationToken cancellationToken = default);
     Task<Customer?> GetByIdWithIncludesAsync(Guid customerId, bool asNoTracking = true, CancellationToken cancellationToken = default);
-    IQueryable<CustomerBasicInfoDto> GetBasicInfoByCompanyId(Guid companyId);
-    Task<bool> IsExistingSameInfo(Guid companyId, string phone, string? email, Guid? customerId = null, CancellationToken cancellationToken = default);
+    IQueryable<CustomerBasicInfoDto> GetBasicInfo();
 }

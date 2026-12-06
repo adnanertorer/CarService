@@ -6,7 +6,7 @@ using Poseidon.Core.Contracts.Auth;
 
 namespace Adoroid.CarService.Persistence.Interceptors;
 
-internal class AuditSaveChangesInterceptor(ICurrentUserProvider<Guid> currentUserProvider) : SaveChangesInterceptor
+public class AuditSaveChangesInterceptor(ICurrentUserProvider<Guid> currentUserProvider) : SaveChangesInterceptor
 {
     public override InterceptionResult<int> SavingChanges(
        DbContextEventData eventData, InterceptionResult<int> result)

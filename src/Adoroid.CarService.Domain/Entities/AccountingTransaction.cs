@@ -6,7 +6,6 @@ public class AccountingTransaction : TenantEntity<Guid, Guid>
 {
     public Guid AccountOwnerId { get; set; }
     public int AccountOwnerType { get; set; } // "customer" or "mobileUser"
-    public Guid CompanyId { get; set; }
     public int TransactionType { get; set; } // 0: Income, 1: Expense, 2: Expense, 3: Adjustment
     public decimal Claim { get; set; } // Claim amount for expenses
     public decimal Debt { get; set; } // Debt amount for incomes

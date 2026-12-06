@@ -11,7 +11,7 @@ public static class BookingMappingExtensions
         return new BookingDto
         {
             BookingDate = booking.BookingDate,
-            CompanyId = booking.CompanyId,
+            TenantId = booking.TenantId,
             Description = booking.Description,
             Status = (BookingStatusEnum)booking.Status,
             Id = booking.Id,

@@ -9,7 +9,6 @@ public class Customer : TenantEntity<Guid, Guid>
         VehicleUsers = new HashSet<VehicleUser>();
     }
 
-    public Guid CompanyId { get; set; }
     public string Name { get; set; }
     public string Surname { get; set; }
     public string? Email { get; set; }

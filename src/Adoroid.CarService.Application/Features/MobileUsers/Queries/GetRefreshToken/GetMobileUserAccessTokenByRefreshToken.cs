@@ -38,6 +38,7 @@ public class GetMobileUserAccessTokenByRefreshTokenHandler(IUnitOfWork unitOfWor
             RefreshTokenEndDate = user.RefreshTokenExpr.Value,
             Email = user.Email,
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname
         });

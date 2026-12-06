@@ -25,6 +25,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The tenant baseline starts a new migration history for empty databases. -->
+    <Compile Remove="Migrations\*.cs" />
+    <EmbeddedResource Include="Migrations\Scripts\SeedCitiesAndDistricts.sql"
+                      LogicalName="CarService.SeedCitiesAndDistricts.sql" />
     <None Update="Migrations\Scripts\SeedCitiesAndDistricts.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

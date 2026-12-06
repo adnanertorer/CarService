@@ -76,6 +76,7 @@ builder.Services
     })
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
+        options.Events.OnTokenValidated = ValidateTenantClaim;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
@@ -90,6 +91,7 @@ builder.Services
     })
     .AddJwtBearer("MobileUser", options =>
     {
+        options.Events.OnTokenValidated = ValidateTenantClaim;
         options.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateAudience = true,
@@ -224,3 +226,12 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.Run();
+
+static Task ValidateTenantClaim(TokenValidatedContext context)
+{
+    var identity = context.Principal?.Identities.FirstOrDefault(candidate => candidate.IsAuthenticated);
+    if (identity is null || CurrentUser.ReadTenantId(identity) == Guid.Empty)
+        context.Fail("The access token is missing a tenant ID.");
+
+    return Task.CompletedTask;
+}

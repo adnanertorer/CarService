@@ -2,7 +2,7 @@
 
 public class CompanyServiceDto
 {
-    public Guid CompanyId { get; set; }
+    public Guid TenantId { get; set; }
     public Guid MasterServiceId { get; set; }
     public string ServiceName { get; set; }
 }

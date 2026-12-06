@@ -8,7 +8,7 @@ using MinimalMediatR.Core;
 
 namespace Adoroid.CarService.Application.Features.UserToCompanies.Commands.Update;
 
-public record UpdateUserToCompanyCommand(Guid Id, Guid CompanyId, int CompanyUserType) : IRequest<Response<UserToCompanyDto>>;
+public record UpdateUserToCompanyCommand(Guid Id, int CompanyUserType) : IRequest<Response<UserToCompanyDto>>;
 
 public class UpdateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
     : IRequestHandler<UpdateUserToCompanyCommand, Response<UserToCompanyDto>>
@@ -21,11 +21,8 @@ public class UpdateUserToCompanyCommandHandler(IUnitOfWork unitOfWork, ICurrentU
             return Response<UserToCompanyDto>.Fail(BusinessExceptionMessages.NotFound);
 
         
-        entity.CompanyId = request.CompanyId;
         entity.UserType = request.CompanyUserType;
         entity.UserId = Guid.Parse(currentUser.Id!);
-        entity.UpdatedBy = Guid.Parse(currentUser.Id!);
-        entity.UpdatedDate = DateTime.UtcNow;
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

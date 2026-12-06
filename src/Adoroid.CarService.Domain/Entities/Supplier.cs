@@ -8,7 +8,6 @@ public class Supplier : TenantEntity<Guid, Guid>
     {
        SubServices = new HashSet<SubService>();
     }
-    public Guid CompanyId { get; set; }
     public string Name { get; set; }
     public string ContactName { get; set; }
     public string PhoneNumber { get; set; }

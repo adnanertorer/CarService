@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -16,14 +15,12 @@ public record GetListSubServiceQuery(PageRequest PageRequest, Guid MainServiceId
 public record GetListSubServiceQueryHandler(PageRequest PageRequest, string? Search)
     : IRequest<Response<Paginate<SubServiceDto>>>;
 
-public class GetEntityListQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class GetEntityListQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetListSubServiceQuery, Response<Paginate<SubServiceDto>>>
 {
   
     public async Task<Response<Paginate<SubServiceDto>>> Handle(GetListSubServiceQuery request, CancellationToken cancellationToken)
     {
-
-        var companyId = currentUser.ValidCompanyId();
 
         var query = unitOfWork.SubServices.GetListByMainServiceIdWithDetails(request.MainServiceId, true);
 

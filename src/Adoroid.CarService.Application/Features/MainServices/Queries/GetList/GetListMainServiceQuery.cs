@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Filters;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.MainServices.Dtos;
@@ -15,14 +14,12 @@ namespace Adoroid.CarService.Application.Features.MainServices.Queries.GetList;
 public record GetListMainServiceQuery(MainFilterRequestModel FilterRequest)
     : IRequest<Response<Paginate<MainServiceDto>>>;
 
-public class GetListMainServiceQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class GetListMainServiceQueryHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetListMainServiceQuery, Response<Paginate<MainServiceDto>>>
 {
     public async Task<Response<Paginate<MainServiceDto>>> Handle(GetListMainServiceQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var query = unitOfWork.MainServices.GetByCompanyIdWithVehicle(companyId, true);
+        var query = unitOfWork.MainServices.GetWithVehicle(asNoTracking: true);
 
         if (request.FilterRequest.StartDate.HasValue && request.FilterRequest.EndDate.HasValue)
         {

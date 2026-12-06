@@ -31,7 +31,7 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
 
         builder.HasOne(b => b.Company)
             .WithMany(c => c.MainServices)
-            .HasForeignKey(b => b.CompanyId)
+            .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasIndex(i => new { i.VehicleId, i.TenantId })

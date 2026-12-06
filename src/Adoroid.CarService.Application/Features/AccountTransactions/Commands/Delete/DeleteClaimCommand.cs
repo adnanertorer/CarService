@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Features.AccountTransactions.ExceptionMessages;
 using Poseidon.Core.Application.Contracts;
 using Poseidon.Core.Application.Wrappers;
@@ -8,7 +7,7 @@ namespace Adoroid.CarService.Application.Features.AccountTransactions.Commands.D
 
 public record DeleteClaimCommand(Guid Id) : IRequest<Response<Guid>>; //kullanılmayacak
 
-public class DeleteClaimCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class DeleteClaimCommandHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<DeleteClaimCommand, Response<Guid>>
 {
     public async Task<Response<Guid>> Handle(DeleteClaimCommand request, CancellationToken cancellationToken)

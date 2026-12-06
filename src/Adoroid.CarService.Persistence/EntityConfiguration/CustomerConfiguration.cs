@@ -14,7 +14,6 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.Property(b => b.Email).HasMaxLength(60);
         builder.Property(b => b.Phone).IsRequired().HasMaxLength(20);
         builder.Property(b => b.Address).HasMaxLength(250);
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.IsActive).IsRequired();
         builder.Property(b => b.TaxOffice).HasMaxLength(150);
         builder.Property(b => b.TaxNumber).HasMaxLength(16);
@@ -28,7 +27,7 @@ public class CustomerConfiguration : IEntityTypeConfiguration<Customer>
 
         builder.HasOne(b => b.Company)
             .WithMany(c => c.Customers)
-            .HasForeignKey(b => b.CompanyId)
+            .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(b => b.City)

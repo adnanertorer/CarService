@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Filters;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
@@ -13,15 +12,13 @@ namespace Adoroid.CarService.Application.Features.AccountTransactions.Queries.Ge
 public record GetListAccountTransactionRequest(MainFilterRequestModel MainFilterRequest)
     : IRequest<Response<Paginate<AccountTransactionDto>>>;
 
-public class GetListAccountTransactionRequestHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
+public class GetListAccountTransactionRequestHandler(IUnitOfWork unitOfWork)
     : IRequestHandler<GetListAccountTransactionRequest, Response<Paginate<AccountTransactionDto>>>
 {
 
     public async Task<Response<Paginate<AccountTransactionDto>>> Handle(GetListAccountTransactionRequest request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var transactionsQuery = unitOfWork.AccountTransactions.GetByCompanyId(companyId, asNoTracking: true);
+        var transactionsQuery = unitOfWork.AccountTransactions.GetAll(asNoTracking: true);
 
         if (request.MainFilterRequest.CustomerId != null)
             transactionsQuery = transactionsQuery.Where(i => i.AccountOwnerId == request.MainFilterRequest.CustomerId);
@@ -72,7 +69,7 @@ public class GetListAccountTransactionRequestHandler(IUnitOfWork unitOfWork, ICu
             TransactionDate = t.TransactionDate,
             Description = t.Description,
             TransactionType = t.TransactionType,
-            CompanyId = companyId
+            TenantId = t.TenantId
         }).ToList();
 
         if (!string.IsNullOrEmpty(request.MainFilterRequest.Search))

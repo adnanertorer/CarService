@@ -1,75 +1,34 @@
 ﻿using Adoroid.CarService.Application.Features.Bookings.Abstracts;
 using Adoroid.CarService.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using Poseidon.Core.Contracts.Auth;
+using Poseidon.Core.Contracts.Tenancy;
+using Poseidon.Core.Repositories.Tenancy;
 
 namespace Adoroid.CarService.Persistence.Repositories;
 
-public class BookingRepository(CarServiceDbContext dbContext) : IBookingRepository
+public class BookingRepository(CarServiceDbContext dbContext, ICurrentUserProvider<Guid> currentUserProvider,
+    ICurrentTenantProvider<Guid> currentTenantProvider) :
+    TenantRepositoryBase<Booking, Guid, CarServiceDbContext, Guid>
+    (dbContext, currentUserProvider, currentTenantProvider, dbContext.UsesSaveChangesAudit), IBookingRepository
 {
-    public async Task<Booking> AddAsync(Booking booking, CancellationToken cancellationToken)
+    public async Task<IEnumerable<Booking>> GetAllAsync(bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
-        await dbContext.Bookings.AddAsync(booking, cancellationToken);
-        return booking;
-    }
-
-    public async Task<IEnumerable<Booking>> GetByCompanyIdAsync(Guid companyId, bool asNoTracking = true, CancellationToken cancellationToken = default)
-    {
-        IQueryable<Booking> query;
-
-        if(asNoTracking)
-        {
-            query = dbContext.Bookings
-                .Include(i => i.MobileUser)
-                .AsNoTracking()
-                .AsQueryable();
-        }
-        else
-        {
-            query = dbContext.Bookings
-                .Include(i => i.MobileUser)
-                .AsQueryable();
-        }
-
-        return await query.Where(b => b.CompanyId == companyId)
-            .ToListAsync(cancellationToken);
+        return await BuildQuery(query => query.Include(i => i.MobileUser), withDeleted: false,
+            enableTracking: !asNoTracking).ToListAsync(cancellationToken);
     }
 
     public async Task<Booking?> GetByIdAsync(Guid id, bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
-        if (asNoTracking)
-        {
-            return await dbContext.Bookings
-                .AsNoTracking()
-                .Include(i => i.MobileUser)
-                .Include(i => i.Company)
-                .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
-        }
-
-        return await dbContext.Bookings
-            .Include(i => i.MobileUser)
-            .Include(i => i.Company)
-            .FirstOrDefaultAsync(b => b.Id == id, cancellationToken);
+        return await GetAsync(i => i.Id == id,
+            include: query => query.Include(i => i.MobileUser).Include(i => i.Company),
+            enableTracking: !asNoTracking, cancellationToken: cancellationToken);
     }
 
     public async Task<IEnumerable<Booking>> GetByMobileUserIdAsync(Guid mobileUserId, bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
-        IQueryable<Booking> query;
-
-        if (asNoTracking)
-        {
-            query = dbContext.Bookings
-                .Include(i => i.Company)
-                .AsNoTracking()
-                .AsQueryable();
-        }
-        else
-        {
-            query = dbContext.Bookings
-                .Include(i => i.Company)
-                .AsQueryable();
-        }
-
-        return await query.Where(b => b.MobileUserId == mobileUserId)
+        return await BuildQuery(query => query.Include(i => i.Company), withDeleted: false, enableTracking: !asNoTracking)
+            .Where(i => i.MobileUserId == mobileUserId)
             .ToListAsync(cancellationToken);
     }
 }

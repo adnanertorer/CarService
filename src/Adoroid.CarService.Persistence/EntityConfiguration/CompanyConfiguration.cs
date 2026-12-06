@@ -9,6 +9,7 @@ public class CompanyConfiguration : IEntityTypeConfiguration<Company>
     public void Configure(EntityTypeBuilder<Company> builder)
     {
         builder.HasKey(b => b.Id);
+        builder.ToTable(table => table.HasCheckConstraint("CK_Companies_TenantId", "\"Id\" = \"TenantId\""));
         builder.Property(b => b.AuthorizedName).IsRequired().HasMaxLength(50);
         builder.Property(b => b.AuthorizedSurname).IsRequired().HasMaxLength(50);
         builder.Property(b => b.CityId).IsRequired();

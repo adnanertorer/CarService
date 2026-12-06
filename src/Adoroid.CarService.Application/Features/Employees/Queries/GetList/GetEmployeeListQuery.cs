@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Employees.Dtos;
 using Adoroid.CarService.Application.Features.Employees.MapperExtensions;
@@ -12,13 +11,11 @@ namespace Adoroid.CarService.Application.Features.Employees.Queries.GetList;
 
 public record GetEmployeeListQuery(PageRequest PageRequest, string? Search) : IRequest<Response<Paginate<EmployeeDto>>>;
 
-public class GetEmployeeListQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<GetEmployeeListQuery, Response<Paginate<EmployeeDto>>>
+public class GetEmployeeListQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetEmployeeListQuery, Response<Paginate<EmployeeDto>>>
 {
     public async Task<Response<Paginate<EmployeeDto>>> Handle(GetEmployeeListQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var query = unitOfWork.Employees.GetAll(companyId, true, cancellationToken);
+        var query = unitOfWork.Employees.GetAll(asNoTracking: true, cancellationToken: cancellationToken);
 
         if(!string.IsNullOrEmpty(request.Search))
             query = query.Where(i => i.Name.Contains(request.Search) || i.Surname.Contains(request.Search)

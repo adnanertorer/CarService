@@ -9,7 +9,6 @@ public class CompanyServiceConfiguration : IEntityTypeConfiguration<CompanyServi
     public void Configure(EntityTypeBuilder<CompanyService> builder)
     {
         builder.HasKey(b => b.Id);
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.MasterServiceId).IsRequired();
 
         builder.Property(i => i.TenantId).IsRequired();
@@ -21,7 +20,7 @@ public class CompanyServiceConfiguration : IEntityTypeConfiguration<CompanyServi
 
         builder.HasOne(b => b.Company)
           .WithMany(c => c.CompanyServices)
-          .HasForeignKey(b => b.CompanyId)
+          .HasForeignKey(b => b.TenantId)
           .OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(b => b.MasterService)

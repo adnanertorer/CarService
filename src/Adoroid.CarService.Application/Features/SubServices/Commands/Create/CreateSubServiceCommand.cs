@@ -20,8 +20,6 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
  
     public async Task<Response<SubServiceDto>> Handle(CreateSubServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
         var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(request.MainServiceId, true, cancellationToken);
 
         if (mainServiceEntity == null)

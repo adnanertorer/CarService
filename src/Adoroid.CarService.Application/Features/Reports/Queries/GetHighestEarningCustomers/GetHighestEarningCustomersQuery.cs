@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Reports.Dtos;
@@ -11,13 +10,11 @@ namespace Adoroid.CarService.Application.Features.Reports.Queries.GetHighestEarn
 
 public record GetHighestEarningCustomersQuery : IRequest<Response<List<HighestEarningCustomerDto>>>;
 
-public class GetHighestEarningCustomersQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<GetHighestEarningCustomersQuery, Response<List<HighestEarningCustomerDto>>>
+public class GetHighestEarningCustomersQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetHighestEarningCustomersQuery, Response<List<HighestEarningCustomerDto>>>
 {
     public async Task<Response<List<HighestEarningCustomerDto>>> Handle(GetHighestEarningCustomersQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var transactions = unitOfWork.AccountTransactions.GetByCompanyId(companyId, true);
+        var transactions = unitOfWork.AccountTransactions.GetAll(asNoTracking: true);
 
         var customerTransactions = transactions
              .Where(t => t.AccountOwnerType == (int)AccountOwnerTypeEnum.Customer || t.AccountOwnerType == (int)AccountOwnerTypeEnum.MobileUser);

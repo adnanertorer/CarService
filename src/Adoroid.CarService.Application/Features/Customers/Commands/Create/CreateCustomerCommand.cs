@@ -18,9 +18,7 @@ public class CreateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 {
     public async Task<Response<CustomerDto>> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var isExist = await unitOfWork.Customers.IsCustomerExistsAsync(companyId, request.Phone, request.Email, cancellationToken);
+        var isExist = await unitOfWork.Customers.IsCustomerExistsAsync(request.Phone, request.Email, cancellationToken);
 
         if (isExist)
             return Response<CustomerDto>.Fail(BusinessExceptionMessages.AlreadyExists);
@@ -28,7 +26,6 @@ public class CreateCustomerCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         var customer = new Customer
         {
             Address = request.Address,
-            CompanyId = companyId,
             CreatedBy = Guid.Parse(currentUser.Id!),
             CreatedDate = DateTime.UtcNow,
             Email = request.Email,

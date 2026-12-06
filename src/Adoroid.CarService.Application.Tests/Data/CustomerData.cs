@@ -9,7 +9,6 @@ public static class CustomerData
         new Customer
         {
             Address = "Atatürk Mah. No:34",
-            CompanyId = CompanyData.Company.Id,
             CreatedBy = UserData.User.Id,
             CreatedDate = DateTime.UtcNow,
             Email = "ayse.karaca@example.com",

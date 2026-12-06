@@ -1,28 +1,27 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
+using Poseidon.Core.Contracts.Tenancy;
 using Adoroid.CarService.Application.Common.Abstractions.Caching;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Customers.Dtos;
-using Adoroid.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
-using MinimalMediatR.Core;
-using System.Linq.Dynamic.Core;
+using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Features.Customers.Queries.GetAllBasicInfos;
 
 public record GetAllBasicInfoCustomersQuery: IRequest<Response<List<CustomerBasicInfoDto>>>;
 
-public class GetAllCustomersQueryHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ICacheService cacheService) : IRequestHandler<GetAllBasicInfoCustomersQuery, Response<List<CustomerBasicInfoDto>>>
+public class GetAllCustomersQueryHandler(IUnitOfWork unitOfWork, ICurrentTenantProvider<Guid> currentTenantProvider, ICacheService cacheService) : IRequestHandler<GetAllBasicInfoCustomersQuery, Response<List<CustomerBasicInfoDto>>>
 {
     public async Task<Response<List<CustomerBasicInfoDto>>> Handle(GetAllBasicInfoCustomersQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-        var redisKeyPrefix = $"customers-basic-info:{companyId}";
+        var tenantId = currentTenantProvider.RequireTenantId();
+        var redisKeyPrefix = $"customers-basic-info:{tenantId}";
 
         var list = await cacheService.GetOrSetListAsync<List<CustomerBasicInfoDto>>(redisKeyPrefix,
             async () =>
             {
-                var query = unitOfWork.Customers.GetBasicInfoByCompanyId(companyId);
+                var query = unitOfWork.Customers.GetBasicInfo();
 
                 return await query
                     .ToListAsync(cancellationToken);

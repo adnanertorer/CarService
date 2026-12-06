@@ -44,7 +44,7 @@ public class CreateAccessTokenByRefreshTokenQueryHandler(IUnitOfWork unitOfWork,
             Id = user.Id,
             Name = user.Name,
             Surname = user.Surname,
-            CompanyId = userToCompany.CompanyId
+            TenantId = userToCompany.TenantId
         });
 
         return accessTokenResponse is { Succeeded: true, Data: not null }

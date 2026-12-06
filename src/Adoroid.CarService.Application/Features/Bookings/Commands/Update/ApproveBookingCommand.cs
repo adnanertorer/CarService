@@ -24,22 +24,18 @@ public class ApproveBookingCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         if (booking == null)
             return Response<BookingDto>.Fail(BusinessExceptionMessages.NotFound);
 
-        var redisKeyPrefix = $"booking:forCompany:{booking.CompanyId}";
+        var redisKeyPrefix = $"booking:forTenant:{booking.TenantId}";
 
-        var companyId = currentUser.ValidCompanyId();
-
-        if (currentUser.UserType == "company" && companyId == booking.CompanyId)
+        if (currentUser.UserType == "company")
         {
             booking.Status = (int)BookingStatusEnum.Approved;
             booking.CompanyMessage = request.CompanyMessage;
-            booking.UpdatedDate = DateTime.UtcNow;
-            booking.UpdatedBy = Guid.Parse(currentUser.Id!);
 
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             var resultDto = booking.FromEntity();
 
-            logger.LogInformation("Booking with ID {BookingId} approved by company {CompanyId}.", request.BookingId, companyId);
+            logger.LogInformation("Booking with ID {BookingId} approved by company {TenantId}.", request.BookingId, booking.TenantId);
 
             try
             {

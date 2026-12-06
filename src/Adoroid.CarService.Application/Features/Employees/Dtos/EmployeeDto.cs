@@ -3,7 +3,7 @@
 public class EmployeeDto
 {
     public Guid Id { get; set; }
-    public Guid CompanyId { get; set; }
+    public Guid TenantId { get; set; }
     public string Name { get; set; }
     public string Surname { get; set; }
     public string PhoneNumber { get; set; }

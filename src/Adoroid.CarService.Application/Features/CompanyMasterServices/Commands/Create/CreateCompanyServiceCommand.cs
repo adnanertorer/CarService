@@ -19,16 +19,13 @@ public class CreateCompanyServiceCommandHandler(IUnitOfWork unitOfWork, ICurrent
 {
     public async Task<Response<CompanyServiceDto>> Handle(CreateCompanyServiceCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var isExist = await unitOfWork.CompanyServices.IsExistAsync(companyId, request.MasterServiceId, cancellationToken);
+        var isExist = await unitOfWork.CompanyServices.IsExistAsync(request.MasterServiceId, cancellationToken);
 
         if (isExist)
             return Response<CompanyServiceDto>.Fail(BusinessExceptionMessages.AlreadyExists);
 
         var entity = new CompanyService
         {
-            CompanyId = companyId,
             IsDeleted = false,
             MasterServiceId = request.MasterServiceId,
             CreatedBy = Guid.Parse(currentUser.Id!),

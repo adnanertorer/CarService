@@ -1,5 +1,4 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
@@ -11,13 +10,11 @@ namespace Adoroid.CarService.Application.Features.AccountTransactions.Queries.Ge
 
 public record GetTransactionTotalsQuery(Guid? CustomerId, DateTime? StartDate, DateTime? EndDate) : IRequest<Response<TransactionTotalDto>>;
 
-public class GetTransactionTotalsQueryHandler(ICurrentUser currentUser, IUnitOfWork unitOfWork) : IRequestHandler<GetTransactionTotalsQuery, Response<TransactionTotalDto>>
+public class GetTransactionTotalsQueryHandler(IUnitOfWork unitOfWork) : IRequestHandler<GetTransactionTotalsQuery, Response<TransactionTotalDto>>
 {
     public async Task<Response<TransactionTotalDto>> Handle(GetTransactionTotalsQuery request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var transactionsQuery = unitOfWork.AccountTransactions.GetByCompanyId(companyId, asNoTracking: true);
+        var transactionsQuery = unitOfWork.AccountTransactions.GetAll(asNoTracking: true);
 
         if (request.CustomerId != null)
             transactionsQuery = transactionsQuery.Where(i => i.AccountOwnerId == request.CustomerId);

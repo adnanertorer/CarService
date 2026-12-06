@@ -25,33 +25,6 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
         if (userExist)
             return Core.Application.Wrappers.Response<UserDto>.Fail(BusinessExceptionMessages.UserAlreadyExists);
 
-        var encryptedPassword = aesEncryptionHelper.Encrypt(request.CreateUserDto.Password);
-        string otpCode = new Random().Next(100000, 999999).ToString();
-        var user = new User
-        {
-            Name = request.CreateUserDto.Name,
-            Surname = request.CreateUserDto.Surname,
-            Email = request.CreateUserDto.Email,
-            Password = encryptedPassword,
-            PhoneNumber = request.CreateUserDto.PhoneNumber,
-            CreatedBy = new Guid(),
-            CreatedDate = DateTime.UtcNow,
-            IsDeleted = false,
-            OtpCode = otpCode,
-            IsActive = true
-        };
-
-        await unitOfWork.Users.AddAsync(user, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        logger.LogInformation("User created with ID: {UserId}", user.Id);
-
-        var isExist = await unitOfWork.Companies.IsCompanyExistsAsync(request.CreateCompanyDto.TaxNumber,
-            request.CreateCompanyDto.CompanyEmail, cancellationToken);
-
-        if (isExist)
-            return Core.Application.Wrappers.Response<UserDto>.Fail(BusinessExceptionMessages.CompanyAlreadyExists);
-
         var company = new Company
         {
             AuthorizedName = request.CreateCompanyDto.AuthorizedName,
@@ -61,38 +34,37 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
             CompanyEmail = request.CreateCompanyDto.CompanyEmail,
             CompanyName = request.CreateCompanyDto.CompanyName,
             CompanyPhone = request.CreateCompanyDto.CompanyPhone,
-            CreatedBy = user.Id,
-            CreatedDate = DateTime.UtcNow,
             DistrictId = request.CreateCompanyDto.DistrictId,
-            IsDeleted = false,
             TaxNumber = request.CreateCompanyDto.TaxNumber,
             TaxOffice = request.CreateCompanyDto.TaxOffice
         };
 
-        await unitOfWork.Companies.AddAsync(company, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
-
-        logger.LogInformation("Company created with ID: {CompanyId}", company.Id);
-
-        var isExistCompanyUser = await unitOfWork.UserToCompanies.IsExists(user.Id, company.Id, cancellationToken);
-
-        if (isExistCompanyUser)
-            return Core.Application.Wrappers.Response<UserDto>.Fail(BusinessExceptionMessages.AlreadyExistsCompanyUser);
+        var encryptedPassword = aesEncryptionHelper.Encrypt(request.CreateUserDto.Password);
+        string otpCode = new Random().Next(100000, 999999).ToString();
+        var user = new User
+        {
+            Id = Guid.NewGuid(),
+            Name = request.CreateUserDto.Name,
+            Surname = request.CreateUserDto.Surname,
+            Email = request.CreateUserDto.Email,
+            Password = encryptedPassword,
+            PhoneNumber = request.CreateUserDto.PhoneNumber,
+            OtpCode = otpCode,
+            IsActive = true
+        };
 
         var entity = new UserToCompany
         {
-            CompanyId = company.Id,
-            IsDeleted = false,
             UserId = user.Id,
-            CreatedBy = user.Id,
-            CreatedDate = DateTime.UtcNow,
             UserType = (int)CompanyUserTypeEnum.Master
         };
 
+        await unitOfWork.Companies.AddAsync(company, cancellationToken);
+        await unitOfWork.Users.AddAsync(user, cancellationToken);
         await unitOfWork.UserToCompanies.AddAsync(entity, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("User to Company relation created with UserId: {UserId} and CompanyId: {CompanyId}", user.Id, company.Id);
+        logger.LogInformation("Company and owner created for tenant {TenantId} with user {UserId}.", company.Id, user.Id);
 
        /* var mailBody = MailTemplates.GetVerificationEmailTemplate;
         mailBody = mailBody.Replace("{{OTP_CODE}}", otpCode)
@@ -115,6 +87,7 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
         return Core.Application.Wrappers.Response<UserDto>.Success(new UserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

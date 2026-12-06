@@ -19,7 +19,7 @@ public static class CompanyEndpointsMap
     {
         var schemes = new[] { JwtBearerDefaults.AuthenticationScheme, "MobileUser" };
 
-        builder.MinimalMediatrMapCommand<CreateCompanyCommand, CompanyDto>(apiPath, "POST");
+        builder.MinimalMediatrMapCommand<CreateCompanyCommand, CompanyDto>(apiPath, "POST").WithNewTenant();
         builder.MinimalMediatrMapCommand<UpdateCompanyCommand, CompanyDto>(apiPath, "PUT").RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>

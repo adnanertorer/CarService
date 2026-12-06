@@ -10,7 +10,6 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
     {
         builder.HasKey(b => b.Id);
         builder.Property(b => b.MobileUserId).IsRequired();
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.BookingDate).IsRequired();
         builder.Property(b => b.Title).IsRequired().HasMaxLength(100);
         builder.Property(b => b.Description).IsRequired().HasMaxLength(500);
@@ -34,10 +33,10 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
 
         builder.HasOne(b => b.Company)
             .WithMany(b => b.Bookings)
-            .HasForeignKey(b => b.CompanyId)
+            .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.HasIndex(i => new { i.MobileUserId, i.CompanyId, i.TenantId })
+        builder.HasIndex(i => new { i.MobileUserId, i.TenantId })
         .IsUnique();
     }
 }

@@ -17,7 +17,8 @@ public static class AccountTransactionMappingExtensions
             Description = accountingTransaction.Description,
             AccountOwnerId = accountingTransaction.AccountOwnerId,
             AccountOwnerType = accountingTransaction.AccountOwnerType,
-            Id = accountingTransaction.Id
+            Id = accountingTransaction.Id,
+            TenantId = accountingTransaction.TenantId
         };
     }
 }

@@ -16,9 +16,7 @@ public class UpdateEmployeeCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 {
     public async Task<Response<EmployeeDto>> Handle(UpdateEmployeeCommand request, CancellationToken cancellationToken)
     {
-        var validCompanyId = currentUser.ValidCompanyId();
-
-        var isExist = await unitOfWork.Employees.IsExistingSameInfo(validCompanyId, request.PhoneNumber, request.Email, request.Id, cancellationToken);
+        var isExist = await unitOfWork.Employees.IsExistingSameInfo(request.PhoneNumber, request.Email, request.Id, cancellationToken);
         
         if(isExist)
             return Response<EmployeeDto>.Fail(BusinessExceptionMessages.AlreadyExists);

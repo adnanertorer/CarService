@@ -7,4 +7,5 @@ public class MobileUserAccessTokenDto
     public string RefreshToken { get; set; }
     public string FullName { get; set; }
     public Guid UserId { get; set; }
+    public Guid TenantId { get; set; }
 }

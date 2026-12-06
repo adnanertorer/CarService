@@ -30,9 +30,6 @@ public class CreateMobilUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptio
             Email = request.Email,
             Password = encryptedPassword,
             PhoneNumber = request.PhoneNumber,
-            CreatedBy = new Guid(),
-            CreatedDate = DateTime.UtcNow,
-            IsDeleted = false,
             CityId = request.CityId,
             DistrictId = request.DistrictId,
             Address = request.Address
@@ -44,6 +41,7 @@ public class CreateMobilUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptio
         return Response<MobileUserDto>.Success(new MobileUserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

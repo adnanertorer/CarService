@@ -11,7 +11,6 @@ public class AccountingTransactionConfiguration : IEntityTypeConfiguration<Accou
         builder.HasKey(b => b.Id);
         builder.Property(b => b.AccountOwnerId).IsRequired();
         builder.Property(b => b.AccountOwnerType).IsRequired();
-        builder.Property(b => b.CompanyId).IsRequired();
         builder.Property(b => b.TransactionType).IsRequired();
         builder.Property(b => b.Claim).IsRequired().HasPrecision(18,2);
         builder.Property(b => b.Debt).IsRequired().HasPrecision(18, 2);
@@ -28,7 +27,7 @@ public class AccountingTransactionConfiguration : IEntityTypeConfiguration<Accou
 
         builder.HasOne(b => b.Company)
          .WithMany(c => c.AccountingTransactions)
-         .HasForeignKey(b => b.CompanyId)
+         .HasForeignKey(b => b.TenantId)
          .OnDelete(DeleteBehavior.NoAction);
     }
 }

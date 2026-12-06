@@ -1,5 +1,5 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
-using Adoroid.CarService.Application.Common.Abstractions.Auth;
+using Poseidon.Core.Contracts.Tenancy;
 using Adoroid.CarService.Application.Common.Abstractions.Caching;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
@@ -9,21 +9,21 @@ using Adoroid.Core.Application.Wrappers;
 using Adoroid.Core.Repository.Paging;
 using MinimalMediatR.Core;
 
-namespace Adoroid.CarService.Application.Features.Bookings.Qeries.GetByCompanyId;
+namespace Adoroid.CarService.Application.Features.Bookings.Qeries.GetTenantBookings;
 
-public record GetByCompanyIdAsyncQuery(PageRequest PageRequest) : IRequest<Response<Paginate<BookingDto>>>;
+public record GetTenantBookingsQuery(PageRequest PageRequest) : IRequest<Response<Paginate<BookingDto>>>;
 
-public class GetByCompanyIdAsyncQueryHandler(IUnitOfWork unitOfWork, ICacheService cacheService, ICurrentUser currentUser) : IRequestHandler<GetByCompanyIdAsyncQuery, Response<Paginate<BookingDto>>>
+public class GetTenantBookingsQueryHandler(IUnitOfWork unitOfWork, ICacheService cacheService, ICurrentTenantProvider<Guid> currentTenantProvider) : IRequestHandler<GetTenantBookingsQuery, Response<Paginate<BookingDto>>>
 {
-    public async Task<Response<Paginate<BookingDto>>> Handle(GetByCompanyIdAsyncQuery request, CancellationToken cancellationToken)
+    public async Task<Response<Paginate<BookingDto>>> Handle(GetTenantBookingsQuery request, CancellationToken cancellationToken)
     {
-        var validCompanyId = currentUser.ValidCompanyId();
+        var tenantId = currentTenantProvider.RequireTenantId();
 
-        var redisBookingKey = $"booking:forCompany:{validCompanyId}";
+        var redisBookingKey = $"booking:forTenant:{tenantId}";
 
         var list = await cacheService.GetOrSetListAsync<List<BookingDto>>(redisBookingKey, async () =>
         {
-            var bookings = await unitOfWork.Bookings.GetByCompanyIdAsync(validCompanyId, asNoTracking: true, cancellationToken: cancellationToken);
+            var bookings = await unitOfWork.Bookings.GetAllAsync(asNoTracking: true, cancellationToken: cancellationToken);
 
             var bookingDtos = bookings.Select(b => b.FromEntity()).ToList();
 

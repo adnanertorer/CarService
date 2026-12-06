@@ -17,9 +17,7 @@ public class CreateEmployeeCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
 {
     public async Task<Response<EmployeeDto>> Handle(CreateEmployeeCommand request, CancellationToken cancellationToken)
     {
-        var companyId = currentUser.ValidCompanyId();
-
-        var isExist = await unitOfWork.Employees.AnyAsync(request.Name, request.Surname, request.Email, request.PhoneNumber, companyId, cancellationToken);
+        var isExist = await unitOfWork.Employees.AnyAsync(request.Name, request.Surname, request.Email, request.PhoneNumber, cancellationToken);
 
         if (isExist)
             return Response<EmployeeDto>.Fail(BusinessExceptionMessages.AlreadyExists);
@@ -27,7 +25,6 @@ public class CreateEmployeeCommandHandler(IUnitOfWork unitOfWork, ICurrentUser c
         var employeeEntity = new Employee
         {
             Address = request.Address,
-            CompanyId = companyId,
             CreatedBy = Guid.Parse(currentUser.Id!),
             Email = request.Email,
             IsActive = request.IsActive,

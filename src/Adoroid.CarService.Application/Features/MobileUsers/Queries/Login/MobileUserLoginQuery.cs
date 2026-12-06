@@ -23,6 +23,7 @@ public class MobileUserLoginQueryHandler(IUnitOfWork unitOfWork, IMobileUserToke
         var accessToken = await tokenHandler.CreateAccessToken(new MobileUserDto
         {
             Id = user.Id,
+            TenantId = user.TenantId,
             Name = user.Name,
             Surname = user.Surname,
             Email = user.Email,

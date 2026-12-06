@@ -10,27 +10,18 @@ using MinimalMediatR.Core;
 
 namespace Adoroid.CarService.Application.Features.Bookings.Commands.Create;
 
-public record CreateBookingCommand(Guid CompanyId, DateTime BookingDate, string Title, string Description, string VehicleBrand,
+public record CreateBookingCommand(DateTime BookingDate, string Title, string Description, string VehicleBrand,
     string VehicleModel, int VehicleYear): IRequest<Response<BookingDto>>;
 
 public class CreateBookingCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<CreateBookingCommand, Response<BookingDto>>
 {
     public async Task<Response<BookingDto>> Handle(CreateBookingCommand request, CancellationToken cancellationToken)
     {
-        var isExistCompany = await unitOfWork.Companies.IsCompanyExistsAsync(request.CompanyId, cancellationToken: cancellationToken);
-
-        if (!isExistCompany)
-            return Response<BookingDto>.Fail(BusinessExceptionMessages.CompanyNotFound);
-
         var booking = new Booking
         {
             BookingDate = request.BookingDate,
-            CompanyId = request.CompanyId,
-            CreatedBy = Guid.Parse(currentUser.Id!),
-            CreatedDate = DateTime.UtcNow,
             Description = request.Description,
             Status = (int)BookingStatusEnum.Pending,
-            IsDeleted = false,
             MobileUserId = Guid.Parse(currentUser.Id!),
             Title = request.Title,
             VehicleBrand = request.VehicleBrand,
