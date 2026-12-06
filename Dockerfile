@@ -36,7 +36,7 @@ COPY --from=publish /app/publish .
 COPY wait-for-postgres.sh /app/wait-for-postgres.sh
 RUN dos2unix /app/wait-for-postgres.sh && chmod +x /app/wait-for-postgres.sh
 
-RUN adduser --disabled-password --gecos '' appuser
-USER appuser
+USER $APP_UID
 
-ENTRYPOINT ["/app/wait-for-postgres.sh", "postgres-db:5432", "--", "dotnet", "Adoroid.CarService.API.dll"]
+ENTRYPOINT ["/app/wait-for-postgres.sh", "postgres-db:5432", "--"]
+CMD ["dotnet", "Adoroid.CarService.API.dll"]
