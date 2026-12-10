@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Features.Reports.Abstracts;
 using Adoroid.CarService.Application.Features.Reports.Dtos;
 using Microsoft.EntityFrameworkCore;
@@ -11,16 +11,18 @@ public class SubServiceReportRepository(IUnitOfWork unitOfWork) : ISubServiceRep
     {
         var serviceCounts = await unitOfWork.SubServices.Query()
             .AsNoTracking()
-            .Include(i => i.MainService)
-            .Include(i => i.Employee)
-            .Where(s => s.MainService != null && s.Employee != null)
-            .GroupBy(s => s.EmployeeId)
+            .Where(s => s.MainService != null && (s.Employee != null || s.EmployeeId == null))
+            .GroupBy(s => new
+            {
+                s.EmployeeId,
+                Name = s.Employee != null
+                    ? s.Employee.Name + " " + s.Employee.Surname
+                    : s.CompanyRepresentativeName ?? "Şirket yetkilisi"
+            })
             .Select(g => new EmployeeServiceCountDto
             {
-                EmployeeId = g.Key,
-                EmployeeName = g.FirstOrDefault() != null && g.FirstOrDefault().Employee != null
-                    ? $"{g.FirstOrDefault().Employee.Name} {g.FirstOrDefault().Employee.Surname}"
-                    : "Unknown",
+                EmployeeId = g.Key.EmployeeId ?? Guid.Empty,
+                EmployeeName = g.Key.Name,
                 ServiceCount = g.Count()
             })
             .ToListAsync(cancellationToken);

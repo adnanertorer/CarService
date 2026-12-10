@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
@@ -11,7 +11,7 @@ using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.SubServices.Commands.Create;
 
-public record CreateSubServiceCommand(Guid MainServiceId, string Operation, Guid EmployeeId, DateTime OperationDate, string? Description,
+public record CreateSubServiceCommand(Guid MainServiceId, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
     string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost) : IRequest<Response<SubServiceDto>>;
 
 public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<CreateSubServiceCommandHandler> logger)
@@ -25,17 +25,31 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
-        var employee = await unitOfWork.Employees.GetByIdAsync(request.EmployeeId, true, cancellationToken);
+        var employeeId = request.EmployeeId == Guid.Empty ? null : request.EmployeeId;
+        var employee = employeeId is Guid id
+            ? await unitOfWork.Employees.GetByIdAsync(id, true, cancellationToken)
+            : null;
 
-        if (employee == null)
+        if (employeeId.HasValue && employee == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.EmployeeNotFound);
+
+        string? companyRepresentativeName = null;
+        if (!employeeId.HasValue)
+        {
+            var company = await unitOfWork.Companies.GetByIdAsync(mainServiceEntity.TenantId, cancellationToken);
+            if (company is null)
+                return Response<SubServiceDto>.Fail("Şirket kaydı bulunamadı.");
+
+            companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
+        }
 
         var entity = new SubService
         {
             Cost = request.Cost,
             Description = request.Description,
             Discount = request.Discount,
-            EmployeeId = request.EmployeeId,
+            EmployeeId = employeeId,
+            CompanyRepresentativeName = companyRepresentativeName,
             MainServiceId = request.MainServiceId,
             MaterialBrand = request.MaterialBrand,
             Material = request.Material,
@@ -51,11 +65,9 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 
         logger.LogInformation("New sub service created with id {Id} for main service {MainServiceId} by user {UserId}", result.Id, mainServiceEntity.Id, currentUser.Id);
 
-        var model = result;
-        model.MainService = mainServiceEntity;
-        model.Employee = employee;
-
-        var resultDto = model.FromEntity();
+        var resultDto = result.FromEntity();
+        resultDto.MainService = mainServiceEntity.MainServiceFromEntity();
+        resultDto.Employee = employee?.EmployeeFromEntity();
 
         return Response<SubServiceDto>.Success(resultDto);
     }

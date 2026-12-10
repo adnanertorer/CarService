@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Features.SubServices.Dtos;
+using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Domain.Entities;
 
 namespace Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -45,6 +45,7 @@ public static class SubServiceMappingExtensions
             Discount = subService.Discount,
             Employee = subService.Employee?.EmployeeFromEntity(),
             EmployeeId = subService.EmployeeId,
+            CompanyRepresentativeName = subService.CompanyRepresentativeName,
             Id = subService.Id,
             MainService = subService.MainService?.MainServiceFromEntity(),
             MainServiceId = subService.MainServiceId,

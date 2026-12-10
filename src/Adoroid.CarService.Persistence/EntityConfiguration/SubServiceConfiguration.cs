@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -11,7 +11,7 @@ public class SubServiceConfiguration : IEntityTypeConfiguration<SubService>
         builder.HasKey(b => b.Id);
         builder.Property(b => b.MainServiceId).IsRequired();
         builder.Property(b => b.Operation).IsRequired().HasMaxLength(150);
-        builder.Property(b => b.EmployeeId).IsRequired();
+        builder.Property(b => b.CompanyRepresentativeName).HasMaxLength(101);
         builder.Property(b => b.OperationDate).IsRequired();
         builder.Property(b => b.Description).HasMaxLength(250);
         builder.Property(b => b.Material).HasMaxLength(250);

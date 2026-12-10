@@ -1,0 +1,76 @@
+using Adoroid.CarService.Application.Features.Stock;
+
+namespace Adoroid.CarService.API.Endpoints;
+
+internal static class StockEndpointsMap
+{
+    private static readonly string[] Units = ["adet", "takım", "litre", "kg", "metre"];
+
+    public static void MapStockEndpoints(this IEndpointRouteBuilder endpoints)
+    {
+        var group = endpoints.MapGroup("/api/stock").RequireAuthorization();
+        group.MapGet("/categories", (IStockRepository stock, CancellationToken ct) => stock.ListCategoriesAsync(ct));
+        group.MapPost("/categories", (StockCategoryInput input, IStockRepository stock, CancellationToken ct) =>
+            SaveCategoryAsync(null, input, stock, ct));
+        group.MapPut("/categories/{id:guid}", (Guid id, StockCategoryInput input, IStockRepository stock, CancellationToken ct) =>
+            SaveCategoryAsync(id, input, stock, ct));
+
+        group.MapGet("/items", async (Guid? categoryId, string? q, int? page, IStockRepository stock, CancellationToken ct) =>
+        {
+            var pageNumber = page ?? 1;
+            if (pageNumber < 1 || pageNumber > int.MaxValue / 25 || q?.Length > 150)
+                return Results.Problem("Geçersiz stok filtreleri.", statusCode: 400);
+
+            return Results.Ok(await stock.ListItemsAsync(categoryId, q?.Trim(), pageNumber, ct));
+        });
+        group.MapPost("/items", (StockItemInput input, IStockRepository stock, CancellationToken ct) =>
+            SaveItemAsync(null, input, stock, ct));
+        group.MapPut("/items/{id:guid}", (Guid id, StockItemInput input, IStockRepository stock, CancellationToken ct) =>
+            SaveItemAsync(id, input, stock, ct));
+    }
+
+    private static async Task<IResult> SaveCategoryAsync(Guid? id, StockCategoryInput input, IStockRepository stock, CancellationToken ct)
+    {
+        var name = input.Name?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 80)
+            return Results.Problem("Kategori adı 1–80 karakter olmalıdır.", statusCode: 400);
+
+        var result = await stock.SaveCategoryAsync(id, name, ct);
+        return result switch
+        {
+            StockCategorySaveResult.Missing => Results.Problem("Kategori bulunamadı.", statusCode: 404),
+            StockCategorySaveResult.Duplicate => Results.Problem("Bu kategori zaten var.", statusCode: 409),
+            _ => Results.NoContent()
+        };
+    }
+
+    private static async Task<IResult> SaveItemAsync(Guid? id, StockItemInput input, IStockRepository stock, CancellationToken ct)
+    {
+        var name = input.Name?.Trim();
+        var code = input.Code?.Trim();
+        var brand = input.Brand?.Trim();
+        if (string.IsNullOrEmpty(name) || name.Length > 150 || code?.Length > 60 || brand?.Length > 80)
+            return Results.Problem("Malzeme adını, kodunu ve markasını kontrol edin.", statusCode: 400);
+
+        if (input.CategoryId == Guid.Empty || !Units.Contains(input.Unit) || (id.HasValue && input.Version is null))
+            return Results.Problem("Geçerli bir kategori ve birim seçin.", statusCode: 400);
+
+        if (input.Quantity is not decimal quantity || quantity < 0 || quantity > 999_999_999_999.999m ||
+            decimal.Round(quantity, 3) != quantity || (input.Unit is "adet" or "takım" && decimal.Truncate(quantity) != quantity))
+            return Results.Problem("Miktar 0 veya üzerinde olmalı. Adet ve takım için tam sayı girin.", statusCode: 400);
+
+        var result = await stock.SaveItemAsync(id, input with
+        {
+            Name = name,
+            Code = string.IsNullOrEmpty(code) ? null : code,
+            Brand = string.IsNullOrEmpty(brand) ? null : brand
+        }, ct);
+        return result switch
+        {
+            StockSaveResult.Saved => Results.NoContent(),
+            StockSaveResult.MissingItem => Results.Problem("Malzeme bulunamadı.", statusCode: 404),
+            StockSaveResult.MissingCategory => Results.Problem("Kategori bulunamadı.", statusCode: 400),
+            _ => Results.Problem("Malzeme başka bir işlemde güncellendi. Listeyi yenileyip tekrar deneyin.", statusCode: 409)
+        };
+    }
+}

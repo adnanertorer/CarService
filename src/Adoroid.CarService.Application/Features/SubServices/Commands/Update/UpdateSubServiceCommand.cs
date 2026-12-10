@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
@@ -10,7 +10,7 @@ using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.SubServices.Commands.Update;
 
-public record UpdateSubServiceCommand(Guid Id, string Operation, Guid EmployeeId, DateTime OperationDate, string? Description,
+public record UpdateSubServiceCommand(Guid Id, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
     string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost) : IRequest<Response<SubServiceDto>>;
 
 public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<UpdateSubServiceCommandHandler> logger)
@@ -28,10 +28,23 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
-        var employee = await unitOfWork.Employees.GetByIdAsync(request.EmployeeId, true, cancellationToken);
+        var employeeId = request.EmployeeId == Guid.Empty ? null : request.EmployeeId;
+        var employee = employeeId is Guid id
+            ? await unitOfWork.Employees.GetByIdAsync(id, true, cancellationToken)
+            : null;
 
-        if (employee == null)
+        if (employeeId.HasValue && employee == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.EmployeeNotFound);
+
+        var companyRepresentativeName = employeeId.HasValue ? null : entity.CompanyRepresentativeName;
+        if (!employeeId.HasValue && companyRepresentativeName is null)
+        {
+            var company = await unitOfWork.Companies.GetByIdAsync(mainServiceEntity.TenantId, cancellationToken);
+            if (company is null)
+                return Response<SubServiceDto>.Fail("Şirket kaydı bulunamadı.");
+
+            companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
+        }
 
         entity.SupplierId = request.SupplierId;
         entity.Description = request.Description;
@@ -39,7 +52,8 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         entity.MaterialBrand = request.MaterialBrand;
         entity.Cost = request.Cost;
         entity.Discount = request.Discount;
-        entity.EmployeeId = request.EmployeeId;
+        entity.EmployeeId = employeeId;
+        entity.CompanyRepresentativeName = companyRepresentativeName;
         entity.Operation = request.Operation;
         entity.OperationDate = request.OperationDate;
         entity.MaterialCost = request.MaterialCost;
@@ -50,12 +64,10 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 
         logger.LogInformation("Sub service with id {Id} updated by user {UserId}", entity.Id, currentUser.Id);
 
-        entity.MainService = mainServiceEntity;
-        entity.Employee = employee;
-
         var resultDto = entity.FromEntity();
-
-        return Response<SubServiceDto>.Success(entity.FromEntity());
+        resultDto.MainService = mainServiceEntity.MainServiceFromEntity();
+        resultDto.Employee = employee?.EmployeeFromEntity();
+        return Response<SubServiceDto>.Success(resultDto);
     }
 }
 

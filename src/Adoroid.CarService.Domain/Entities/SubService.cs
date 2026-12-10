@@ -1,4 +1,4 @@
-﻿using Poseidon.Core.Abstracts.Entites.Tenancy;
+using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
 
@@ -6,7 +6,8 @@ public class SubService : TenantEntity<Guid, Guid>
 {
     public Guid MainServiceId { get; set; }
     public string Operation { get; set; }
-    public Guid EmployeeId { get; set; }
+    public Guid? EmployeeId { get; set; }
+    public string? CompanyRepresentativeName { get; set; }
     public DateTime OperationDate { get; set; }
     public string? Description { get; set; }
     public string? Material { get; set; }
@@ -17,6 +18,6 @@ public class SubService : TenantEntity<Guid, Guid>
     public decimal Cost { get; set; }
 
     public MainService MainService { get; set; }
-    public Employee Employee { get; set; }  
+    public Employee? Employee { get; set; }
     public Supplier? Supplier { get; set; }
 }
