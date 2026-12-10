@@ -13,6 +13,11 @@ public class SubService : TenantEntity<Guid, Guid>
     public string? Material { get; set; }
     public string? MaterialBrand { get; set; }
     public decimal? MaterialCost { get; set; }
+    public Guid? StockItemId { get; set; }
+    public StockItem? StockItem { get; set; }
+    public decimal? StockQuantity { get; set; }
+    public string? StockUnit { get; set; }
+    public decimal? StockSaleUnitPrice { get; set; }
     public Guid? SupplierId { get; set; }
     public decimal? Discount { get; set; }
     public decimal Cost { get; set; }

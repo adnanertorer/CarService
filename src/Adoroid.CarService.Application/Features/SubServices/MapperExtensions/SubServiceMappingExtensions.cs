@@ -55,7 +55,11 @@ public static class SubServiceMappingExtensions
             OperationDate = subService.OperationDate,
             Supplier = subService.Supplier?.SupplierFromEntity(),
             SupplierId = subService.SupplierId,
-            MaterialCost = subService.MaterialCost
+            MaterialCost = subService.MaterialCost,
+            StockItemId = subService.StockItemId,
+            StockQuantity = subService.StockQuantity,
+            StockUnit = subService.StockUnit,
+            StockSaleUnitPrice = subService.StockSaleUnitPrice
         };
     }
 

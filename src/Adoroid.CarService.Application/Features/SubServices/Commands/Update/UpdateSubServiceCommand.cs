@@ -1,6 +1,7 @@
 using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
+using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -11,9 +12,11 @@ using Poseidon.Core.Application.Contracts;
 namespace Adoroid.CarService.Application.Features.SubServices.Commands.Update;
 
 public record UpdateSubServiceCommand(Guid Id, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
-    string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost) : IRequest<Response<SubServiceDto>>;
+    string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost,
+    Guid? StockItemId = null, decimal? StockQuantity = null) : IRequest<Response<SubServiceDto>>;
 
-public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<UpdateSubServiceCommandHandler> logger)
+public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
+    ILogger<UpdateSubServiceCommandHandler> logger, IStockRepository stock)
     : IRequestHandler<UpdateSubServiceCommand, Response<SubServiceDto>>
 {
     
@@ -46,17 +49,34 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
         }
 
-        entity.SupplierId = request.SupplierId;
+        var stockItemId = request.StockItemId ?? entity.StockItemId;
+        if (stockItemId is Guid selectedItem && selectedItem != Guid.Empty)
+        {
+            var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, stock, cancellationToken);
+            if (error is not null)
+                return Response<SubServiceDto>.Fail(error);
+        }
+        else
+        {
+            if (entity.StockItemId.HasValue)
+                entity.SupplierId = null;
+
+            entity.StockItemId = null;
+            entity.StockQuantity = null;
+            entity.StockUnit = null;
+            entity.StockSaleUnitPrice = null;
+            entity.Material = request.Material;
+            entity.MaterialBrand = request.MaterialBrand;
+            entity.MaterialCost = request.MaterialCost;
+        }
+
         entity.Description = request.Description;
-        entity.Material = request.Material;
-        entity.MaterialBrand = request.MaterialBrand;
         entity.Cost = request.Cost;
         entity.Discount = request.Discount;
         entity.EmployeeId = employeeId;
         entity.CompanyRepresentativeName = companyRepresentativeName;
         entity.Operation = request.Operation;
         entity.OperationDate = request.OperationDate;
-        entity.MaterialCost = request.MaterialCost;
 
         entity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 

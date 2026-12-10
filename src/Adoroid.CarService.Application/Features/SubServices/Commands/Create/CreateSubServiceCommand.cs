@@ -1,6 +1,7 @@
 using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
+using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -12,9 +13,11 @@ using Poseidon.Core.Application.Contracts;
 namespace Adoroid.CarService.Application.Features.SubServices.Commands.Create;
 
 public record CreateSubServiceCommand(Guid MainServiceId, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
-    string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost) : IRequest<Response<SubServiceDto>>;
+    string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost,
+    Guid? StockItemId = null, decimal? StockQuantity = null) : IRequest<Response<SubServiceDto>>;
 
-public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<CreateSubServiceCommandHandler> logger)
+public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
+    ILogger<CreateSubServiceCommandHandler> logger, IStockRepository stock)
     : IRequestHandler<CreateSubServiceCommand, Response<SubServiceDto>>
 {
  
@@ -53,11 +56,17 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             MainServiceId = request.MainServiceId,
             MaterialBrand = request.MaterialBrand,
             Material = request.Material,
-            SupplierId = request.SupplierId,
             Operation = request.Operation,
             OperationDate = request.OperationDate,
             MaterialCost = request.MaterialCost
         };
+
+        if (request.StockItemId is Guid stockItemId && stockItemId != Guid.Empty)
+        {
+            var error = await ServiceStockMaterial.ApplyAsync(entity, stockItemId, request.StockQuantity, stock, cancellationToken);
+            if (error is not null)
+                return Response<SubServiceDto>.Fail(error);
+        }
 
         var result = await unitOfWork.SubServices.AddAsync(entity, cancellationToken);
 

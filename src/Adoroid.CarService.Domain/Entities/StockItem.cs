@@ -11,5 +11,10 @@ public class StockItem : TenantEntity<Guid, Guid>
     public string? Brand { get; set; }
     public string Unit { get; set; } = "";
     public decimal Quantity { get; set; }
+    public Guid? SupplierId { get; set; }
+    public Supplier? Supplier { get; set; }
+    public decimal? PurchaseUnitPrice { get; set; }
+    public bool IsSellable { get; set; }
+    public decimal? SaleUnitPrice { get; set; }
     public uint Version { get; set; }
 }

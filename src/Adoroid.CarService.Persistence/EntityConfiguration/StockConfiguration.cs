@@ -24,7 +24,12 @@ public class StockItemConfiguration : IEntityTypeConfiguration<StockItem>
         builder.Property(item => item.Brand).HasMaxLength(80);
         builder.Property(item => item.Unit).HasMaxLength(12);
         builder.Property(item => item.Quantity).HasPrecision(15, 3);
+        builder.Property(item => item.PurchaseUnitPrice).HasPrecision(18, 2);
+        builder.Property(item => item.SaleUnitPrice).HasPrecision(18, 2);
         builder.Property(item => item.Version).IsRowVersion();
+
+        builder.HasOne(item => item.Supplier).WithMany()
+            .HasForeignKey(item => item.SupplierId).OnDelete(DeleteBehavior.NoAction);
 
         builder.HasOne(item => item.Category).WithMany()
             .HasForeignKey(item => new { item.TenantId, item.CategoryId })

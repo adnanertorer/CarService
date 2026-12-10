@@ -819,14 +819,28 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsSellable")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<decimal?>("PurchaseUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<decimal>("Quantity")
                         .HasPrecision(15, 3)
                         .HasColumnType("numeric(15,3)");
+
+                    b.Property<decimal?>("SaleUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("SupplierId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -849,6 +863,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasColumnName("xmin");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("SupplierId");
 
                     b.HasIndex("TenantId", "CategoryId");
 
@@ -929,6 +945,21 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<DateTime>("OperationDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("StockItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("StockQuantity")
+                        .HasPrecision(15, 3)
+                        .HasColumnType("numeric(15,3)");
+
+                    b.Property<decimal?>("StockSaleUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("StockUnit")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<Guid?>("SupplierId")
                         .HasColumnType("uuid");
 
@@ -949,6 +980,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.HasIndex("MainServiceId");
 
                     b.HasIndex("SupplierId");
+
+                    b.HasIndex("TenantId", "StockItemId");
 
                     b.ToTable("SubServices");
                 });
@@ -1439,6 +1472,11 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.StockItem", b =>
                 {
+                    b.HasOne("Adoroid.CarService.Domain.Entities.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Adoroid.CarService.Domain.Entities.StockCategory", "Category")
                         .WithMany()
                         .HasForeignKey("TenantId", "CategoryId")
@@ -1447,6 +1485,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .IsRequired();
 
                     b.Navigation("Category");
+
+                    b.Navigation("Supplier");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.SubService", b =>
@@ -1467,9 +1507,17 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("Adoroid.CarService.Domain.Entities.StockItem", "StockItem")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StockItemId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Employee");
 
                     b.Navigation("MainService");
+
+                    b.Navigation("StockItem");
 
                     b.Navigation("Supplier");
                 });

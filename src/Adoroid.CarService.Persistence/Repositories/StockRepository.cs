@@ -43,11 +43,21 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         return StockCategorySaveResult.Saved;
     }
 
-    public async Task<StockPage> ListItemsAsync(Guid? categoryId, string? search, int page, CancellationToken ct)
+    public Task<List<StockSupplierDto>> ListSuppliersAsync(CancellationToken ct) =>
+        dbContext.Suppliers.AsNoTracking().OrderBy(supplier => supplier.Name)
+            .Select(supplier => new StockSupplierDto(supplier.Id, supplier.Name)).ToListAsync(ct);
+
+    public Task<StockItem?> GetSellableItemAsync(Guid id, CancellationToken ct) =>
+        dbContext.StockItems.AsNoTracking().SingleOrDefaultAsync(
+            item => item.Id == id && item.IsSellable && item.SaleUnitPrice != null, ct);
+
+    public async Task<StockPage> ListItemsAsync(Guid? categoryId, string? search, int page, CancellationToken ct, bool sellableOnly = false)
     {
         var query = dbContext.StockItems.AsNoTracking();
         if (categoryId.HasValue)
             query = query.Where(item => item.CategoryId == categoryId);
+        if (sellableOnly)
+            query = query.Where(item => item.IsSellable && item.SaleUnitPrice != null);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -60,7 +70,9 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         var results = await query.OrderBy(item => item.Name).ThenBy(item => item.Id)
             .Skip((page - 1) * PageSize).Take(PageSize + 1)
             .Select(item => new StockItemDto(item.Id, item.CategoryId, item.Name, item.Code, item.Brand,
-                item.Unit, item.Quantity, item.Version)).ToListAsync(ct);
+                item.Unit, item.Quantity, item.Version, item.SupplierId,
+                item.Supplier == null ? null : item.Supplier.Name, item.PurchaseUnitPrice,
+                item.IsSellable, item.SaleUnitPrice)).ToListAsync(ct);
         var hasMore = results.Count > PageSize;
         if (hasMore)
             results.RemoveAt(PageSize);
@@ -82,12 +94,19 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         if (!await dbContext.StockCategories.AnyAsync(category => category.Id == input.CategoryId, ct))
             return StockSaveResult.MissingCategory;
 
+        if (!await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
+            return StockSaveResult.MissingSupplier;
+
         item.CategoryId = input.CategoryId;
         item.Name = input.Name!;
         item.Code = input.Code;
         item.Brand = input.Brand;
         item.Unit = input.Unit!;
         item.Quantity = input.Quantity!.Value;
+        item.SupplierId = input.SupplierId;
+        item.PurchaseUnitPrice = input.PurchaseUnitPrice;
+        item.IsSellable = input.IsSellable;
+        item.SaleUnitPrice = input.IsSellable ? input.SaleUnitPrice : null;
         if (!id.HasValue)
         {
             item.AssignTenant(tenantProvider.TenantId);

@@ -10,18 +10,19 @@ internal static class StockEndpointsMap
     {
         var group = endpoints.MapGroup("/api/stock").RequireAuthorization();
         group.MapGet("/categories", (IStockRepository stock, CancellationToken ct) => stock.ListCategoriesAsync(ct));
+        group.MapGet("/suppliers", (IStockRepository stock, CancellationToken ct) => stock.ListSuppliersAsync(ct));
         group.MapPost("/categories", (StockCategoryInput input, IStockRepository stock, CancellationToken ct) =>
             SaveCategoryAsync(null, input, stock, ct));
         group.MapPut("/categories/{id:guid}", (Guid id, StockCategoryInput input, IStockRepository stock, CancellationToken ct) =>
             SaveCategoryAsync(id, input, stock, ct));
 
-        group.MapGet("/items", async (Guid? categoryId, string? q, int? page, IStockRepository stock, CancellationToken ct) =>
+        group.MapGet("/items", async (Guid? categoryId, string? q, int? page, bool? sellableOnly, IStockRepository stock, CancellationToken ct) =>
         {
             var pageNumber = page ?? 1;
             if (pageNumber < 1 || pageNumber > int.MaxValue / 25 || q?.Length > 150)
                 return Results.Problem("Geçersiz stok filtreleri.", statusCode: 400);
 
-            return Results.Ok(await stock.ListItemsAsync(categoryId, q?.Trim(), pageNumber, ct));
+            return Results.Ok(await stock.ListItemsAsync(categoryId, q?.Trim(), pageNumber, ct, sellableOnly == true));
         });
         group.MapPost("/items", (StockItemInput input, IStockRepository stock, CancellationToken ct) =>
             SaveItemAsync(null, input, stock, ct));
@@ -59,6 +60,12 @@ internal static class StockEndpointsMap
             decimal.Round(quantity, 3) != quantity || (input.Unit is "adet" or "takım" && decimal.Truncate(quantity) != quantity))
             return Results.Problem("Miktar 0 veya üzerinde olmalı. Adet ve takım için tam sayı girin.", statusCode: 400);
 
+        if (input.SupplierId is null || input.SupplierId == Guid.Empty)
+            return Results.Problem("Malzemenin tedarikçisini seçin.", statusCode: 400);
+
+        if (!ValidPrice(input.PurchaseUnitPrice) || (input.IsSellable && !ValidPrice(input.SaleUnitPrice)))
+            return Results.Problem("Birim fiyatı 0 veya üzerinde ve en fazla iki ondalık basamakla girin.", statusCode: 400);
+
         var result = await stock.SaveItemAsync(id, input with
         {
             Name = name,
@@ -70,7 +77,11 @@ internal static class StockEndpointsMap
             StockSaveResult.Saved => Results.NoContent(),
             StockSaveResult.MissingItem => Results.Problem("Malzeme bulunamadı.", statusCode: 404),
             StockSaveResult.MissingCategory => Results.Problem("Kategori bulunamadı.", statusCode: 400),
+            StockSaveResult.MissingSupplier => Results.Problem("Tedarikçi bulunamadı.", statusCode: 400),
             _ => Results.Problem("Malzeme başka bir işlemde güncellendi. Listeyi yenileyip tekrar deneyin.", statusCode: 409)
         };
     }
+
+    private static bool ValidPrice(decimal? value) =>
+        value is decimal price && price >= 0 && price <= 9_999_999_999_999_999.99m && decimal.Round(price, 2) == price;
 }
