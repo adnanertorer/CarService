@@ -16,6 +16,9 @@ using Adoroid.CarService.Application.Features.Users.Abtracts.Repositories;
 using Adoroid.CarService.Application.Features.UserToCompanies.Abstracts;
 using Adoroid.CarService.Application.Features.Vehicles.Abstracts;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Core.Application.Exceptions.Types;
+using System.Net;
 using Poseidon.Core.Contracts.Auth;
 using Poseidon.Core.Contracts.Tenancy;
 
@@ -82,7 +85,15 @@ public class UnitOfWork : IUnitOfWork, IDisposable
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        return await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            return await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CustomException(HttpStatusCode.Conflict, "Kayıt değişti",
+                "Kayıt başka bir işlemde güncellendi. Listeyi yenileyip tekrar deneyin.");
+        }
     }
 
     public async Task BeginTransactionAsync(CancellationToken cancellationToken)

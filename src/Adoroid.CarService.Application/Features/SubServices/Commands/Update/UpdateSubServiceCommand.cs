@@ -13,7 +13,7 @@ namespace Adoroid.CarService.Application.Features.SubServices.Commands.Update;
 
 public record UpdateSubServiceCommand(Guid Id, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
     string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost,
-    Guid? StockItemId = null, decimal? StockQuantity = null) : IRequest<Response<SubServiceDto>>;
+    Guid? StockItemId = null, decimal? StockQuantity = null, bool DeductExistingStock = false) : IRequest<Response<SubServiceDto>>;
 
 public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
     ILogger<UpdateSubServiceCommandHandler> logger, IStockRepository stock)
@@ -27,7 +27,7 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (entity is null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.NotFound);
 
-        var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(entity.MainServiceId, true, cancellationToken);
+        var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(entity.MainServiceId, false, cancellationToken);
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
@@ -49,15 +49,21 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
         }
 
+        var hadStockUsage = entity.StockPurchaseCost.HasValue;
         var stockItemId = request.StockItemId ?? entity.StockItemId;
         if (stockItemId is Guid selectedItem && selectedItem != Guid.Empty)
         {
-            var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, stock, cancellationToken);
+            var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, stock, cancellationToken,
+                request.DeductExistingStock);
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
         }
         else
         {
+            var error = await ServiceStockMaterial.RestoreAsync(entity, stock, cancellationToken);
+            if (error is not null)
+                return Response<SubServiceDto>.Fail(error);
+
             if (entity.StockItemId.HasValue)
                 entity.SupplierId = null;
 
@@ -65,6 +71,8 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             entity.StockQuantity = null;
             entity.StockUnit = null;
             entity.StockSaleUnitPrice = null;
+            entity.StockPurchaseCost = null;
+            entity.StockPurchaseUnitPrice = null;
             entity.Material = request.Material;
             entity.MaterialBrand = request.MaterialBrand;
             entity.MaterialCost = request.MaterialCost;
@@ -79,6 +87,8 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         entity.OperationDate = request.OperationDate;
 
         entity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
+        if (hadStockUsage || entity.StockPurchaseCost.HasValue)
+            mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

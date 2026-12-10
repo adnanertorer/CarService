@@ -59,7 +59,8 @@ public static class SubServiceMappingExtensions
             StockItemId = subService.StockItemId,
             StockQuantity = subService.StockQuantity,
             StockUnit = subService.StockUnit,
-            StockSaleUnitPrice = subService.StockSaleUnitPrice
+            StockSaleUnitPrice = subService.StockSaleUnitPrice,
+            StockPurchaseCost = subService.StockPurchaseCost
         };
     }
 

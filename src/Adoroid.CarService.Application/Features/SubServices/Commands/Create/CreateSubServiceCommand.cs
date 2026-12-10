@@ -23,7 +23,7 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
  
     public async Task<Response<SubServiceDto>> Handle(CreateSubServiceCommand request, CancellationToken cancellationToken)
     {
-        var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(request.MainServiceId, true, cancellationToken);
+        var mainServiceEntity = await unitOfWork.MainServices.GetByIdAsync(request.MainServiceId, false, cancellationToken);
 
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
@@ -48,6 +48,7 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 
         var entity = new SubService
         {
+            Id = Guid.NewGuid(),
             Cost = request.Cost,
             Description = request.Description,
             Discount = request.Discount,
@@ -67,6 +68,9 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
         }
+
+        if (entity.StockPurchaseCost.HasValue)
+            mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 
         var result = await unitOfWork.SubServices.AddAsync(entity, cancellationToken);
 

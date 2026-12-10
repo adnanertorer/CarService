@@ -11,6 +11,7 @@ public class StockItem : TenantEntity<Guid, Guid>
     public string? Brand { get; set; }
     public string Unit { get; set; } = "";
     public decimal Quantity { get; set; }
+    public bool TracksPackages { get; set; }
     public Guid? SupplierId { get; set; }
     public Supplier? Supplier { get; set; }
     public decimal? PurchaseUnitPrice { get; set; }

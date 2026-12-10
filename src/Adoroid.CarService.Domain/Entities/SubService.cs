@@ -18,6 +18,9 @@ public class SubService : TenantEntity<Guid, Guid>
     public decimal? StockQuantity { get; set; }
     public string? StockUnit { get; set; }
     public decimal? StockSaleUnitPrice { get; set; }
+    public decimal? StockPurchaseCost { get; set; }
+    public decimal? StockPurchaseUnitPrice { get; set; }
+    public uint Version { get; set; }
     public Guid? SupplierId { get; set; }
     public decimal? Discount { get; set; }
     public decimal Cost { get; set; }

@@ -20,6 +20,9 @@ public class SubServiceConfiguration : IEntityTypeConfiguration<SubService>
         builder.Property(b => b.StockQuantity).HasPrecision(15, 3);
         builder.Property(b => b.StockUnit).HasMaxLength(12);
         builder.Property(b => b.StockSaleUnitPrice).HasPrecision(18, 2);
+        builder.Property(b => b.StockPurchaseCost).HasPrecision(18, 2);
+        builder.Property(b => b.StockPurchaseUnitPrice).HasPrecision(18, 2);
+        builder.Property(b => b.Version).IsRowVersion();
         builder.Property(b => b.Discount).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(b => b.Cost).IsRequired().HasPrecision(18,2);
 

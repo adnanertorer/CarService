@@ -28,6 +28,18 @@ internal static class StockEndpointsMap
             SaveItemAsync(null, input, stock, ct));
         group.MapPut("/items/{id:guid}", (Guid id, StockItemInput input, IStockRepository stock, CancellationToken ct) =>
             SaveItemAsync(id, input, stock, ct));
+        group.MapGet("/items/{id:guid}/purchases", (Guid id, IStockRepository stock, CancellationToken ct) =>
+            stock.ListPurchasesAsync(id, ct));
+        group.MapPost("/items/{id:guid}/purchases", async (Guid id, StockPurchaseInput input, IStockRepository stock, CancellationToken ct) =>
+        {
+            if (input.RequestId == Guid.Empty || input.SupplierId == Guid.Empty || input.PackageCount is < 1 or > 1_000_000 ||
+                input.PackageLitres is <= 0 or > 999_999_999_999.999m ||
+                decimal.Round(input.PackageLitres, 3) != input.PackageLitres || !ValidPrice(input.PackagePrice))
+                return Results.Problem("Tedarikçiyi, kutu hacmini, kutu adedini ve kutu başına alış fiyatını kontrol edin.", statusCode: 400);
+
+            var error = await stock.ReceivePackagesAsync(id, input, ct);
+            return error is null ? Results.NoContent() : Results.Problem(error, statusCode: 400);
+        });
     }
 
     private static async Task<IResult> SaveCategoryAsync(Guid? id, StockCategoryInput input, IStockRepository stock, CancellationToken ct)
@@ -63,7 +75,9 @@ internal static class StockEndpointsMap
         if (input.SupplierId is null || input.SupplierId == Guid.Empty)
             return Results.Problem("Malzemenin tedarikçisini seçin.", statusCode: 400);
 
-        if (!ValidPrice(input.PurchaseUnitPrice) || (input.IsSellable && !ValidPrice(input.SaleUnitPrice)))
+        var purchasePriceRequired = input.Unit != "litre";
+        if (((purchasePriceRequired || input.PurchaseUnitPrice.HasValue) && !ValidPrice(input.PurchaseUnitPrice)) ||
+            (input.IsSellable && !ValidPrice(input.SaleUnitPrice)))
             return Results.Problem("Birim fiyatı 0 veya üzerinde ve en fazla iki ondalık basamakla girin.", statusCode: 400);
 
         var result = await stock.SaveItemAsync(id, input with
@@ -78,6 +92,8 @@ internal static class StockEndpointsMap
             StockSaveResult.MissingItem => Results.Problem("Malzeme bulunamadı.", statusCode: 404),
             StockSaveResult.MissingCategory => Results.Problem("Kategori bulunamadı.", statusCode: 400),
             StockSaveResult.MissingSupplier => Results.Problem("Tedarikçi bulunamadı.", statusCode: 400),
+            StockSaveResult.PackageStock => Results.Problem("Paketle takip edilen malzemenin miktarı stok girişinden güncellenir.", statusCode: 400),
+            StockSaveResult.UnitInUse => Results.Problem("Serviste kullanılmış malzemenin stok birimi değiştirilemez.", statusCode: 400),
             _ => Results.Problem("Malzeme başka bir işlemde güncellendi. Listeyi yenileyip tekrar deneyin.", statusCode: 409)
         };
     }

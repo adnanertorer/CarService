@@ -16,6 +16,7 @@ public class SubServiceDto
     public decimal? StockQuantity { get; set; }
     public string? StockUnit { get; set; }
     public decimal? StockSaleUnitPrice { get; set; }
+    public decimal? StockPurchaseCost { get; set; }
     public Guid? SupplierId { get; set; }
     public decimal? Discount { get; set; }
     public decimal Cost { get; set; }

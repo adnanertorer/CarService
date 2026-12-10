@@ -1,6 +1,8 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
+using Adoroid.CarService.Application.Features.Stock;
+using Adoroid.CarService.Application.Features.SubServices;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
@@ -10,7 +12,8 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
 {
     public record DeleteMainServiceCommand(Guid Id) : IRequest<Response<Guid>>;
 
-    public class DeleteMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<DeleteMainServiceCommandHandler> logger)
+    public class DeleteMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
+        ILogger<DeleteMainServiceCommandHandler> logger, IStockRepository stock)
         : IRequestHandler<DeleteMainServiceCommand, Response<Guid>>
     {
         public async Task<Response<Guid>> Handle(DeleteMainServiceCommand request, CancellationToken cancellationToken)
@@ -25,6 +28,10 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
             var subServices = await unitOfWork.SubServices.GetListByMainServiceIdAsync(request.Id, false, cancellationToken);
             foreach(var item in subServices)
             {
+                var error = await ServiceStockMaterial.RestoreAsync(item, stock, cancellationToken);
+                if (error is not null)
+                    return Response<Guid>.Fail(error);
+
                 item.SoftDelete(Guid.Parse(currentUser.Id!));
             }
 
