@@ -1,5 +1,6 @@
 ﻿using Adoroid.CarService.API.Extensions;
 using Adoroid.CarService.Application.Features.Vehicles.Commands.Create;
+using Adoroid.CarService.API.VehicleCatalog;
 using Adoroid.CarService.Application.Features.Vehicles.Commands.Delete;
 using Adoroid.CarService.Application.Features.Vehicles.Commands.Update;
 using Adoroid.CarService.Application.Features.Vehicles.Dtos;
@@ -21,6 +22,13 @@ public static class VehicleEndpointsMap
     public static IEndpointRouteBuilder VehicleEndpoint(this IEndpointRouteBuilder builder)
     {
         var schemes = new[] { JwtBearerDefaults.AuthenticationScheme, mobileUserScheme };
+
+        var catalog = builder.MapGroup(apiPath + "/catalog")
+            .RequireAuthorization(policy => policy.AddAuthenticationSchemes(schemes).RequireAuthenticatedUser());
+        catalog.MapGet("/brands", async (VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
+            CatalogResult(await source.GetBrandsAsync(cancellationToken)));
+        catalog.MapGet("/models", async (string brand, VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
+            CatalogResult(await source.GetModelsAsync(brand, cancellationToken)));
 
         builder.MapPoseidonCommand<CreateVehicleCommand, VehicleDto>(apiPath)
             .RequireAuthorization(policy =>
@@ -80,4 +88,9 @@ public static class VehicleEndpointsMap
 
         return builder;
     }
+
+    private static IResult CatalogResult(VeriApiVehicleCatalog.CatalogOption[]? options) =>
+        options is null
+            ? Results.Problem("Araç kataloğuna şu anda erişilemiyor.", statusCode: StatusCodes.Status503ServiceUnavailable)
+            : Results.Ok(options);
 }

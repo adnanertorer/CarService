@@ -18,13 +18,18 @@
     },
     "Container (Dockerfile)": {
       "commandName": "Docker",
-      "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}",
+      "containerRunArguments": "--network=carservice_backend",
+      "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}/swagger",
       "environmentVariables": {
-        "ASPNETCORE_HTTPS_PORTS": "8081",
-        "ASPNETCORE_HTTP_PORTS": "8080"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_HTTP_PORTS": "7290",
+        "Postgres__Host": "postgres-db",
+        "Redis__Endpoint": "redis:6379",
+        "RabbitMq__Host": "rabbitmq",
+        "ElasticConfig__Url": "http://elasticsearch:9200"
       },
       "publishAllPorts": true,
-      "useSSL": true,
+      "useSSL": false,
       "containerName": ""
     }
   },

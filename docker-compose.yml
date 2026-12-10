@@ -31,6 +31,8 @@ services:
       - ElasticConfig__ResourceName=${RESOURCE_NAME}
       - TokenOptions__SecurityKey=${TOKEN_SECURITY_KEY}
       - MobileTokenOptions__SecurityKey=${MOBILE_TOKEN_SECURITY_KEY}
+      - VeriApi__ApiKey=${VERIAPI_API_KEY:-}
+      - EmshCloud__ApiKey=${EMSHCLOUD_API_KEY:-}
     networks:
       - backend
     depends_on:
@@ -52,7 +54,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "5432:5432"
+      - "${POSTGRES_HOST_PORT:-55432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:

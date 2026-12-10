@@ -30,10 +30,13 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
         var oldKm = entity.Kilometers;
         var oldServiceDate = entity.ServiceDate;
 
-        if(request.ServiceDate < oldServiceDate)
+        var requestedDay = MainServiceCalendar.GetDay(request.ServiceDate);
+        var oldDay = MainServiceCalendar.GetDay(oldServiceDate);
+        if (requestedDay < oldDay)
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.NewServiceDateBeforeOld);
 
-        entity.ServiceDate = request.ServiceDate;
+        if (requestedDay != oldDay)
+            entity.ServiceDate = MainServiceCalendar.StartOfDayUtc(requestedDay);
         entity.Description = request.Description;
         entity.VehicleId = request.VehicleId;
         entity.ServiceStatus = request.MainServiceStatus;

@@ -67,3 +67,34 @@ For developers who want to contribute and develop the project:
 
 ```bash
 git clone https://github.com/adnanertorer/CarService.git
+```
+
+## Vehicle Catalog (VeriApi.Pro)
+
+For Docker Compose, save the key as `VERIAPI_API_KEY` in the local `.env` file.
+When running the API outside Compose, use the `VeriApi__ApiKey` environment variable.
+
+The backend caches requested brand and model lists for one day across all tenants.
+The vehicle forms accept manual input when catalog data is unavailable or a vehicle is missing.
+
+## Parts Catalogue (EmshCloud)
+
+The sub-service form lists parts for the selected passenger-car model and engine
+variant. Searches by part number or OE number show results with confirmed fitment.
+Manual material entry is always available.
+
+Create an [EmshCloud account](https://katalog.emshcloud.com/yonetim/kayit), select
+**DEMO PAKET** under **Paketim**, and generate a key under **API Anahtarım**.
+For Compose, set `EMSHCLOUD_API_KEY` in the local `.env` and recreate the API
+container. Outside Compose, set the backend environment variable `EmshCloud__ApiKey`.
+The backend sends it in the `X-API-Key` header.
+
+## Visual Studio container debugging
+
+Start the supporting services with `docker compose up -d postgres redis rabbitmq elasticsearch`,
+then launch the `Container (Dockerfile)` profile. It joins the default `carservice_backend`
+Compose network and uses the development credentials from your local configuration.
+
+For DBeaver and other host-side database clients, use `127.0.0.1:55432` and the
+database name and credentials from `.env`. Set `POSTGRES_HOST_PORT` in `.env`
+to choose another host port. Containers connect to PostgreSQL on `postgres-db:5432`.
