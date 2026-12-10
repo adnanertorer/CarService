@@ -19,6 +19,8 @@ public static class SubServiceEnpointsMap
     {
         builder.MapPoseidonCommand<CreateSubServiceCommand, SubServiceDto>(apiPath).RequireAuthorization();
         builder.MapPoseidonCommand<UpdateSubServiceCommand, SubServiceDto>(apiPath, "PUT").RequireAuthorization();
+        builder.MapPost(apiPath + "/{id:guid}/deduct-stock", async (Guid id, IMediator mediator, CancellationToken ct) =>
+            (await mediator.Send(new DeductRecordedStockCommand(id), ct)).ToResult()).RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {
