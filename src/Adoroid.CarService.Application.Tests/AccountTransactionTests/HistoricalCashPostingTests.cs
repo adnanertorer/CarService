@@ -1,6 +1,8 @@
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Reporting;
 using Adoroid.CarService.Application.Features.CashAccounts.Dtos;
+using Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase;
+using Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase.Validators;
 using Adoroid.CarService.Application.Features.Stock.Dtos;
 using Adoroid.CarService.Domain.Entities;
 using Adoroid.CarService.Domain.Enums;
@@ -14,6 +16,49 @@ namespace Adoroid.CarService.Application.Tests.AccountTransactionTests;
 
 public class HistoricalCashPostingTests
 {
+    [Theory]
+    [InlineData(20, true, 6000, 10000, 2000, 12000)]
+    [InlineData(20, false, 6000, 12000, 2400, 14400)]
+    [InlineData(10, true, 5500, 10000, 1000, 11000)]
+    [InlineData(1, false, 5000, 10000, 100, 10100)]
+    public async Task PurchaseVatIsReflectedInInvoiceAndCash(int rate, bool included, int priceInCents,
+        int expectedNetInCents, int expectedVatInCents, int expectedTotalInCents)
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var account = CreateCashAccount(tenantId);
+        var item = new StockItem { Id = Guid.NewGuid(), Name = "Yağ", Unit = "litre", TracksPackages = true };
+        item.AssignTenant(tenantId);
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Tedarikçi", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        supplier.AssignTenant(tenantId);
+        db.AddRange(account, item, supplier);
+        await db.SaveChangesAsync();
+
+        var input = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 5, 2, priceInCents / 100m, account.Id, null,
+            VatRate: (StockPurchaseVatRate)rate, VatIncluded: included, VatAmount: expectedVatInCents / 100m);
+        var validator = new ReceiveStockPurchaseCommandValidator();
+        Assert.True(validator.Validate(new ReceiveStockPurchaseCommand(item.Id, input)).IsValid);
+        Assert.False(validator.Validate(new ReceiveStockPurchaseCommand(item.Id, input with { VatAmount = 0.01m })).IsValid);
+        Assert.False(validator.Validate(new ReceiveStockPurchaseCommand(item.Id, input with { VatRate = (StockPurchaseVatRate)15 })).IsValid);
+
+        var repository = new StockRepository(db, user, user);
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id, input, default));
+        var invoice = await repository.GetPurchaseInvoiceAsync(input.RequestId, default);
+        Assert.NotNull(invoice);
+        Assert.Equal(expectedNetInCents / 100m, invoice.NetAmount);
+        Assert.Equal(expectedVatInCents / 100m, invoice.VatAmount);
+        Assert.Equal(expectedTotalInCents / 100m, invoice.Total);
+        Assert.Equal(invoice.Total, await db.CashEntries.Select(entry => entry.Amount).SingleAsync());
+    }
+
+    [Fact]
+    public void IncludedVatRoundsTheTaxBaseBeforeSubtracting()
+    {
+        Assert.Equal(0.20m, StockPurchase.CalculateVatAmount(1.23m, StockPurchaseVatRate.TwentyPercent, true));
+    }
+
     [Fact]
     public async Task PurchasePostingPreservesStockAndRejectsAnotherPayment()
     {

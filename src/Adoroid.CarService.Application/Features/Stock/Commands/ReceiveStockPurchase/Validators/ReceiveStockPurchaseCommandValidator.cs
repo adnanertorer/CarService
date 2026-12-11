@@ -2,6 +2,7 @@ using Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
 using FluentValidation;
 using Adoroid.CarService.Application.Features.Stock.Commands.Validators;
 using Adoroid.CarService.Application.Common.Reporting;
+using Adoroid.CarService.Domain.Entities;
 namespace Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase.Validators;
 
 public sealed class ReceiveStockPurchaseCommandValidator : AbstractValidator<ReceiveStockPurchaseCommand>
@@ -18,5 +19,15 @@ public sealed class ReceiveStockPurchaseCommandValidator : AbstractValidator<Rec
                 (!input.InvoiceDate.HasValue || ReportingPeriod.IsValidPastDate(input.InvoiceDate.Value)) &&
                 (input.SupplierInvoiceNumber?.Trim().Length ?? 0) <= 100)
             .WithMessage(BusinessExceptionMessages.InvalidInvoice);
+        RuleFor(request => request.Input)
+            .Must(input => input.VatRate.HasValue ? Enum.IsDefined(input.VatRate.Value) : !input.VatIncluded)
+            .WithMessage(BusinessExceptionMessages.InvalidVatRate);
+        RuleFor(request => request.Input)
+            .Must(input => input.VatAmount == StockPurchase.CalculateVatAmount(
+                input.PackagePrice * input.PackageCount, input.VatRate, input.VatIncluded))
+            .WithMessage(BusinessExceptionMessages.InvalidVatAmount)
+            .When(request => request.Input.VatAmount.HasValue &&
+                (!request.Input.VatRate.HasValue || Enum.IsDefined(request.Input.VatRate.Value)) &&
+                StockItemValidation.IsValidPrice(request.Input.PackagePrice) && request.Input.PackageCount is >= 1 and <= 1_000_000);
     }
 }

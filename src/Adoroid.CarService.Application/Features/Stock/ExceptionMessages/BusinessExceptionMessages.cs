@@ -2,6 +2,8 @@ namespace Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
 
 public static class BusinessExceptionMessages
 {
+    public const string InvalidVatRate = "KDV oranı %1, %10 veya %20 olmalıdır. Dahil seçeneği için KDV oranı seçin.";
+    public const string InvalidVatAmount = "Girdiğiniz KDV tutarı seçilen oran ve fiyat üzerinden hesaplanan KDV ile eşleşmelidir.";
     public const string InvalidInvoice = "Fatura tarihini ve tedarikçi fatura numarasını kontrol edin.";
     public const string PurchaseNotFound = "Mal alım kaydı bulunamadı.";
     public const string InvalidHistoricalPurchasePayment = "Kasa hesabı, ödeme tarihi ve açıklamayı kontrol edin.";

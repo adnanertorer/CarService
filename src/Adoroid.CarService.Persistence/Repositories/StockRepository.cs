@@ -105,19 +105,23 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
                 purchase.OpeningBalance, purchase.CreatedAt, purchase.Unit,
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => entry.CashAccount.Name).FirstOrDefault(),
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
-                    ?? (!purchase.OpeningBalance && purchase.PackagePrice == 0 ? 0m : null))).ToListAsync(ct);
+                    ?? (!purchase.OpeningBalance && purchase.PackagePrice == 0 ? 0m : null),
+                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount))).ToListAsync(ct);
 
     public async Task<string?> ReceivePackagesAsync(Guid stockItemId, StockPurchaseInput input, CancellationToken ct)
     {
         var existing = await dbContext.StockPurchases.AsNoTracking()
             .SingleOrDefaultAsync(purchase => purchase.Id == input.RequestId, ct);
-        var paid = input.PackagePrice * input.PackageCount;
+        var enteredAmount = input.PackagePrice * input.PackageCount;
+        var vatAmount = StockPurchase.CalculateVatAmount(enteredAmount, input.VatRate, input.VatIncluded);
+        var paid = enteredAmount + (input.VatIncluded ? 0 : vatAmount);
         if (existing is not null)
         {
             var payment = await dbContext.CashEntries.AsNoTracking().SingleOrDefaultAsync(entry => entry.StockPurchaseId == existing.Id, ct);
             return existing.StockItemId == stockItemId && existing.SupplierId == input.SupplierId &&
                 existing.PackageLitres == input.PackageLitres && existing.PackageCount == input.PackageCount &&
                 existing.PackagePrice == input.PackagePrice && existing.SupplierInvoiceNumber == input.SupplierInvoiceNumber &&
+                existing.VatRate == input.VatRate && existing.VatIncluded == input.VatIncluded && existing.VatAmount == vatAmount &&
                 (!input.InvoiceDate.HasValue || existing.InvoiceDate == input.InvoiceDate) && (paid == 0 ||
                     payment?.CashAccountId == input.CashAccountId) ? null : BusinessExceptionMessages.PurchaseRequestConflict;
         }
@@ -184,6 +188,9 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         receipt.SupplierInvoiceNumber = input.SupplierInvoiceNumber;
         receipt.InvoiceSupplierName = supplierRecord.Name;
         receipt.InvoiceItemName = item.Name;
+        receipt.VatRate = input.VatRate;
+        receipt.VatIncluded = input.VatIncluded;
+        receipt.VatAmount = vatAmount;
         dbContext.StockPurchases.Add(receipt);
         if (paid > 0)
         {
@@ -223,7 +230,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             purchase.InvoiceDate ?? ReportingPeriod.BusinessDate(purchase.CreatedAt), purchase.SupplierInvoiceNumber,
             purchase.InvoiceSupplierName ?? "", purchase.InvoiceItemName ?? "", purchase.Unit,
             purchase.PackageLitres, purchase.PackageCount, purchase.PackagePrice,
-            purchase.PackageLitres * purchase.PackageCount, purchase.PackagePrice * purchase.PackageCount);
+            purchase.PackageLitres * purchase.PackageCount, purchase.TotalAmount, purchase.NetAmount,
+            purchase.VatAmount, purchase.VatRate, purchase.VatIncluded);
     }
 
     public async Task<string?> PostHistoricalPurchasePaymentAsync(Guid purchaseId, HistoricalPurchasePaymentInput input, CancellationToken ct)
@@ -233,7 +241,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         if (purchase is null)
             return BusinessExceptionMessages.PurchaseNotFound;
 
-        var amount = purchase.PackagePrice * purchase.PackageCount;
+        var amount = purchase.TotalAmount;
         if (amount <= 0 || amount > MaxAmount || decimal.Round(amount, 2) != amount)
             return BusinessExceptionMessages.NoPurchasePaymentDue;
 
@@ -303,7 +311,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         var purchased = await purchases.OrderByDescending(purchase => purchase.CreatedAt).ThenByDescending(purchase => purchase.Id)
             .Skip(offset).Take(PageSize + 1)
             .Select(purchase => new StockActivityPurchase(purchase.Id, purchase.StockItem.Name, purchase.Unit,
-                purchase.CreatedAt, purchase.PackageLitres * purchase.PackageCount, purchase.PackagePrice * purchase.PackageCount,
+                purchase.CreatedAt, purchase.PackageLitres * purchase.PackageCount,
+                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount),
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
                     ?? (purchase.PackagePrice == 0 ? 0m : null),
                 dbContext.Suppliers.Where(supplier => supplier.Id == purchase.SupplierId).Select(supplier => supplier.Name).FirstOrDefault(),
@@ -432,7 +441,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         }
 
         var cost = decimal.Round(allocations.Sum(allocation => allocation.Litres *
-            allocation.StockPurchase.PackagePrice / allocation.StockPurchase.PackageLitres), 2, MidpointRounding.AwayFromZero);
+            (allocation.StockPurchase.NetAmount / allocation.StockPurchase.PackageCount) /
+            allocation.StockPurchase.PackageLitres), 2, MidpointRounding.AwayFromZero);
         return cost > MaxAmount
             ? new(null, BusinessExceptionMessages.UsagePurchaseLimitExceeded)
             : new(cost);

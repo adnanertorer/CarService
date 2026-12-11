@@ -1151,6 +1151,16 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid>("UpdatedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<bool>("VatIncluded")
+                        .HasColumnType("boolean");
+
+                    b.Property<int?>("VatRate")
+                        .HasColumnType("integer");
+
                     b.HasKey("Id");
 
                     b.HasIndex("SupplierId");
@@ -1160,6 +1170,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.ToTable("StockPurchases", t =>
                         {
                             t.HasCheckConstraint("CK_StockPurchases_Amounts", "\"PackageLitres\" > 0 AND \"PackageCount\" > 0 AND \"PackagePrice\" >= 0 AND \"RemainingLitres\" >= 0 AND \"RemainingLitres\" <= \"PackageLitres\" * \"PackageCount\"");
+
+                            t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * \"PackageCount\")");
                         });
                 });
 
