@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
@@ -27,13 +27,21 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
         if (entity is null)
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.NotFound);
 
+        var wasDone = entity.ServiceStatus == (int)MainServiceStatusEnum.Done;
+        if (wasDone && request.MainServiceStatus != (int)MainServiceStatusEnum.Done &&
+            (await unitOfWork.CashAccounts.GetCollectionAsync(request.Id, cancellationToken))?.Collected > 0)
+            return Response<MainServiceDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotBeReopened);
+
         var oldKm = entity.Kilometers;
         var oldServiceDate = entity.ServiceDate;
 
-        if(request.ServiceDate < oldServiceDate)
+        var requestedDay = MainServiceCalendar.GetDay(request.ServiceDate);
+        var oldDay = MainServiceCalendar.GetDay(oldServiceDate);
+        if (requestedDay < oldDay)
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.NewServiceDateBeforeOld);
 
-        entity.ServiceDate = request.ServiceDate;
+        if (requestedDay != oldDay)
+            entity.ServiceDate = MainServiceCalendar.StartOfDayUtc(requestedDay);
         entity.Description = request.Description;
         entity.VehicleId = request.VehicleId;
         entity.ServiceStatus = request.MainServiceStatus;
@@ -41,7 +49,7 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
 
         entity.MarkAsUpdated(userId);
 
-        if(request.MainServiceStatus == (int)MainServiceStatusEnum.Done)
+        if(!wasDone && request.MainServiceStatus == (int)MainServiceStatusEnum.Done)
         {
             entity.Cost = await unitOfWork.SubServices.GetTotalPrice(request.Id, cancellationToken);
             entity.MaterialCost = await unitOfWork.SubServices.GetTotalMaterialCost(request.Id, cancellationToken);

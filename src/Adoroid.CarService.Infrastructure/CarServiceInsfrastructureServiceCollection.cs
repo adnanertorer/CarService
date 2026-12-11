@@ -21,8 +21,18 @@ public static class CarServiceInsfrastructureServiceCollection
         services.AddScoped<IMailSender, MailSender>();
         services.Configure<MailConfig>(configuration.GetSection("MailConfig"));
 
-        services.AddSingleton<IConnectionMultiplexer>(sp =>
-           ConnectionMultiplexer.Connect(configuration.GetConnectionString("RedisConnectionString")!));
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var options = ConfigurationOptions.Parse(configuration.GetConnectionString("RedisConnectionString")!);
+            var endpoint = configuration["Redis:Endpoint"];
+            if (!string.IsNullOrWhiteSpace(endpoint))
+            {
+                options.EndPoints.Clear();
+                options.EndPoints.Add(endpoint);
+            }
+
+            return ConnectionMultiplexer.Connect(options);
+        });
         
         services.AddScoped<ICacheService, RedisCacheService>();
         return services;

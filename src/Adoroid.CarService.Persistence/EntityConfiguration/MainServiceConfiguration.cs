@@ -9,6 +9,7 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
     public void Configure(EntityTypeBuilder<MainService> builder)
     {
         builder.HasKey(b => b.Id);
+        builder.Property(b => b.Version).IsRowVersion();
         builder.Property(b => b.VehicleId).IsRequired();
         builder.Property(b => b.ServiceStatus).IsRequired();
         builder.Property(b => b.ServiceDate).IsRequired();

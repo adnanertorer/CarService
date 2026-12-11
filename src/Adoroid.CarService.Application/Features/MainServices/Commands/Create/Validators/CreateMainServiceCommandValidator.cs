@@ -12,10 +12,10 @@ public class CreateMainServiceCommandValidator : AbstractValidator<CreateMainSer
             .WithMessage(string.Format(ValidationMessages.Required, "Araç bilgisi"));
 
         RuleFor(x => x.ServiceDate)
-            .NotNull()
+            .NotEmpty()
             .WithMessage(string.Format(ValidationMessages.Required, "Servis tarihi"))
-            .GreaterThan(DateTime.UtcNow)
-            .WithMessage(string.Format(ValidationMessages.GreaterThanNow, "Servis tarihi"));
+            .Must(date => MainServiceCalendar.GetDay(date) >= MainServiceCalendar.GetDay(DateTime.UtcNow))
+            .WithMessage("Servis tarihi bugünden önce olamaz.");
 
         RuleFor(x => x.Description)
            .MaximumLength(250)

@@ -1,5 +1,7 @@
 ﻿using Adoroid.CarService.Application.Features.AccountTransactions.Abstracts;
 using Adoroid.CarService.Application.Features.Bookings.Abstracts;
+using Adoroid.CarService.Application.Features.CashAccounts.Abstracts;
+using Adoroid.CarService.Application.Features.Stock.Abstracts;
 using Adoroid.CarService.Application.Features.Cities.Abstracts;
 using Adoroid.CarService.Application.Features.Companies.Abstracts;
 using Adoroid.CarService.Application.Features.CompanyMasterServices.Abstracts;
@@ -36,6 +38,8 @@ public interface IUnitOfWork
     ISupplierRepository Suppliers { get; }
     IUserToCompanyRepository UserToCompanies { get; }
     IBookingRepository Bookings { get; }
+    ICashAccountRepository CashAccounts { get; }
+    IStockRepository Stock { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 

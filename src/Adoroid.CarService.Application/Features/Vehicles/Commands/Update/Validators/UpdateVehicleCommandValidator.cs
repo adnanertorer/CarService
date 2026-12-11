@@ -30,9 +30,15 @@ public class UpdateVehicleCommandValidator : AbstractValidator<UpdateVehicleComm
             .WithMessage(string.Format(ValidationMessages.MaxLength, "Plaka", "20"));
 
         RuleFor(x => x.Engine)
-            .MaximumLength(20)
-            .WithMessage(string.Format(ValidationMessages.MaxLength, "Motor", "20"))
+            .MaximumLength(250)
+            .WithMessage(string.Format(ValidationMessages.MaxLength, "Motor", "250"))
             .When(i => !string.IsNullOrWhiteSpace(i.Engine));
+
+        RuleFor(x => x.VeriApiTypeCode)
+            .MaximumLength(32)
+            .Matches("^[0-9]+-[0-9]+$")
+            .WithMessage("Araç katalog tipi kodu geçersiz.")
+            .When(x => !string.IsNullOrWhiteSpace(x.VeriApiTypeCode));
 
         RuleFor(x => x.SerialNumber)
            .MaximumLength(20)

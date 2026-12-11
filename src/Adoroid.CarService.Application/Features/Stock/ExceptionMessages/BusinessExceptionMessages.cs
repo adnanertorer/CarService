@@ -1,0 +1,39 @@
+namespace Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
+
+public static class BusinessExceptionMessages
+{
+    public const string InvalidVatRate = "KDV oranı %1, %10 veya %20 olmalıdır. Dahil seçeneği için KDV oranı seçin.";
+    public const string InvalidVatAmount = "Girdiğiniz KDV tutarı seçilen oran ve fiyat üzerinden hesaplanan KDV ile eşleşmelidir.";
+    public const string InvalidInvoice = "Fatura tarihini ve tedarikçi fatura numarasını kontrol edin.";
+    public const string PurchaseNotFound = "Mal alım kaydı bulunamadı.";
+    public const string InvalidHistoricalPurchasePayment = "Kasa hesabı, ödeme tarihi ve açıklamayı kontrol edin.";
+    public const string PurchaseAlreadyPaid = "Bu alımın kasa hareketi zaten var.";
+    public const string NoPurchasePaymentDue = "Bu kayıtta kasaya işlenecek bir alım tutarı yok.";
+    public const string InvalidCategoryName = "Kategori adı 1–80 karakter olmalıdır.";
+    public const string CategoryNotFound = "Kategori bulunamadı.";
+    public const string DuplicateCategory = "Bu kategori zaten var.";
+    public const string InvalidFilters = "Geçersiz stok filtreleri.";
+    public const string InvalidItemDetails = "Malzeme adını, kodunu ve markasını kontrol edin.";
+    public const string InvalidItemSelection = "Geçerli bir kategori ve birim seçin.";
+    public const string InvalidUnitPrice = "Birim fiyatı 0 veya üzerinde ve en fazla iki ondalık basamakla girin.";
+    public const string InvalidPurchaseDetails = "Tedarikçiyi, miktarı, alış tutarını ve açıklamayı kontrol edin.";
+    public const string InvalidReportingPeriod = "Rapor tarihi ve sayfa numarasını kontrol edin.";
+    public const string ItemNotFound = "Stok malzemesi bulunamadı.";
+    public const string InvalidUnitQuantity = "Stok birimine uygun miktar girin.";
+    public const string PaymentLimitExceeded = "Toplam ödeme kayıt sınırını aşıyor.";
+    public const string PaymentAccountRequired = "Ödemenin yapıldığı kasayı seçin.";
+    public const string SupplierNotFound = "Tedarikçi bulunamadı.";
+    public const string StockLimitExceeded = "Toplam stok miktarı kayıt sınırını aşıyor.";
+    public const string LegacyValuationRequired = "Mevcut stok bakiyesini taşımak için stok kartına tedarikçi ve birim alış fiyatı girin.";
+    public const string LegacyValuationLimitExceeded = "Mevcut stok bakiyesinin alış tutarı kayıt sınırını aşıyor.";
+    public const string UsagePurchaseLimitExceeded = "Kullanılan malzemenin alış maliyeti kayıt sınırını aşıyor.";
+    public const string StockChanged = "Stok başka bir işlemde değişti. Listeyi yenileyip tekrar deneyin.";
+    public const string PurchaseRequestConflict = "Bu stok giriş numarası daha önce kullanıldı.";
+    public const string ItemOrUnitNotFound = "Stok malzemesi veya kayıtlı birimi bulunamadı.";
+    public const string InsufficientStock = "Bu işlem için stokta yeterli malzeme yok.";
+    public const string ReturnLimitExceeded = "İade sonrası stok miktarı kayıt sınırını aşıyor.";
+    public const string InsufficientBatchBalance = "Paket bakiyesi yetersiz. Stok girişlerini kontrol edin.";
+    public const string QuantityManagedByPurchases = "Miktar stok alımı veya servis kullanımıyla güncellenir. Alım kaydı olan malzemenin birimi sabittir.";
+    public const string UnitInUse = "Serviste kullanılmış malzemenin stok birimi değiştirilemez.";
+    public const string ItemChanged = "Malzeme başka bir işlemde güncellendi. Listeyi yenileyip tekrar deneyin.";
+}

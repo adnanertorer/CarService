@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
@@ -10,7 +10,8 @@ namespace Adoroid.CarService.Application.Features.SubServices.Commands.Delete;
 
 public record DeleteSubServiceCommand(Guid Id) : IRequest<Response<Guid>>;
 
-public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<DeleteSubServiceCommandHandler> logger)
+public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
+    ILogger<DeleteSubServiceCommandHandler> logger)
     : IRequestHandler<DeleteSubServiceCommand, Response<Guid>>
 {
     public async Task<Response<Guid>> Handle(DeleteSubServiceCommand request, CancellationToken cancellationToken)
@@ -19,6 +20,13 @@ public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 
         if (entity is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
+
+        if ((await unitOfWork.CashAccounts.GetCollectionAsync(entity.MainServiceId, cancellationToken))?.Collected > 0)
+            return Response<Guid>.Fail(BusinessExceptionMessages.CollectedServiceItemCannotBeDeleted);
+
+        var error = await ServiceStockMaterial.RestoreAsync(entity, unitOfWork.Stock, cancellationToken);
+        if (error is not null)
+            return Response<Guid>.Fail(error);
 
         entity.SoftDelete(Guid.Parse(currentUser.Id!));
 

@@ -1,6 +1,9 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Abstracts;
+using Adoroid.CarService.Application.Common.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Bookings.Abstracts;
+using Adoroid.CarService.Application.Features.CashAccounts.Abstracts;
+using Adoroid.CarService.Application.Features.Stock.Abstracts;
 using Adoroid.CarService.Application.Features.Cities.Abstracts;
 using Adoroid.CarService.Application.Features.Companies.Abstracts;
 using Adoroid.CarService.Application.Features.CompanyMasterServices.Abstracts;
@@ -16,6 +19,9 @@ using Adoroid.CarService.Application.Features.Users.Abtracts.Repositories;
 using Adoroid.CarService.Application.Features.UserToCompanies.Abstracts;
 using Adoroid.CarService.Application.Features.Vehicles.Abstracts;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Core.Application.Exceptions.Types;
+using System.Net;
 using Poseidon.Core.Contracts.Auth;
 using Poseidon.Core.Contracts.Tenancy;
 
@@ -56,6 +62,8 @@ public class UnitOfWork : IUnitOfWork, IDisposable
     public IUserToCompanyRepository UserToCompanies { get; }
 
     public IBookingRepository Bookings { get; }
+    public ICashAccountRepository CashAccounts { get; }
+    public IStockRepository Stock { get; }
 
     public UnitOfWork(CarServiceDbContext dbContext, ICurrentUserProvider<Guid> currentUserProvider,
         ICurrentTenantProvider<Guid> currentTenantProvider)
@@ -78,11 +86,21 @@ public class UnitOfWork : IUnitOfWork, IDisposable
         Suppliers = new SupplierRepository(_dbContext, currentUserProvider, currentTenantProvider);
         UserToCompanies = new UserToCompanyRepository(_dbContext, currentUserProvider, currentTenantProvider);
         Bookings = new BookingRepository(_dbContext, currentUserProvider, currentTenantProvider);
+        CashAccounts = new CashAccountRepository(_dbContext, currentTenantProvider, currentUserProvider);
+        Stock = new StockRepository(_dbContext, currentUserProvider, currentTenantProvider);
     }
 
     public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        return await _dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            return await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CustomException(HttpStatusCode.Conflict, PersistenceExceptionMessages.ConcurrencyConflictTitle,
+                PersistenceExceptionMessages.ConcurrencyConflict);
+        }
     }
 
     public async Task BeginTransactionAsync(CancellationToken cancellationToken)

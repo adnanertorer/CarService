@@ -1,5 +1,6 @@
 using Adoroid.CarService.API.Endpoints;
 using Adoroid.CarService.Application;
+using Adoroid.CarService.API.VehicleCatalog;
 using Adoroid.CarService.Application.Features.Users.Consumers;
 using Adoroid.CarService.Infrastructure;
 using Adoroid.CarService.Infrastructure.Auth;
@@ -27,6 +28,23 @@ builder.WebHost.UseUrls("http://0.0.0.0:7290");
 
 builder.Services.AddCarServicePersistence(builder.Configuration);
 builder.Services.AddCarServiceApplication(builder.Configuration);
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<VeriApiVehicleCatalog>();
+builder.Services.AddHttpClient(VeriApiVehicleCatalog.HttpClientName, client =>
+{
+    client.BaseAddress = new Uri("https://api.veriapi.pro/");
+    client.Timeout = TimeSpan.FromSeconds(5);
+})
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RedactLoggedHeaders(["X-API-Key"]);
+builder.Services.AddSingleton<EmshCloudPartsCatalog>();
+builder.Services.AddHttpClient(EmshCloudPartsCatalog.HttpClientName, client =>
+{
+    client.BaseAddress = EmshCloudPartsCatalog.BaseAddress;
+    client.Timeout = TimeSpan.FromSeconds(5);
+})
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false })
+    .RedactLoggedHeaders(["X-API-Key"]);
 
 builder.Services.Configure<RabbitMqConfig>(builder.Configuration.GetSection("RabbitMqConfig"));
 builder.Services.AddSingleton(sp => sp.GetRequiredService<IOptions<RabbitMqConfig>>().Value);
@@ -189,9 +207,12 @@ app.UserEndpoints();
 app.CustomerEndpoint();
 app.EmployeeEndpoint();
 app.MainServiceEndpoint();
+app.MapStockEndpoints();
+app.MapCashAccountEndpoints();
 app.SubServiceEndpoint();
 app.SupplierEndpoint();
 app.VehicleEndpoint();
+app.MapPartsCatalogEndpoints();
 app.MasterServiceEndpoint();
 app.CompanyServiceEndpoints();
 app.AccountTransactionEndpoint();

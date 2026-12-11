@@ -29,7 +29,7 @@ public class CreateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
             Cost = 0,
             MaterialCost = 0,
             Description = request.Description,
-            ServiceDate = request.ServiceDate,
+            ServiceDate = MainServiceCalendar.StartOfDayUtc(MainServiceCalendar.GetDay(request.ServiceDate)),
             VehicleId = request.VehicleId,
             ServiceStatus = (int)MainServiceStatusEnum.Opened,
             Kilometers = request.Kilometer

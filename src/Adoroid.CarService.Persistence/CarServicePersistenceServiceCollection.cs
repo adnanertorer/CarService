@@ -5,6 +5,7 @@ using Adoroid.CarService.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 
 namespace Adoroid.CarService.Persistence;
 
@@ -15,7 +16,12 @@ public static class CarServicePersistenceServiceCollection
         services.AddScoped<ISubServiceReportRepository, SubServiceReportRepository>();
         services.AddDbContext<CarServiceDbContext>(options =>
         {
-            options.UseNpgsql(configuration.GetConnectionString("DefaultConnectionString"));
+            var connectionString = configuration.GetConnectionString("DefaultConnectionString");
+            var host = configuration["Postgres:Host"];
+            if (!string.IsNullOrWhiteSpace(host))
+                connectionString = new NpgsqlConnectionStringBuilder(connectionString) { Host = host }.ConnectionString;
+
+            options.UseNpgsql(connectionString);
         });
 
         services.AddScoped<AuditSaveChangesInterceptor>();

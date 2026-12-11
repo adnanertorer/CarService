@@ -2,6 +2,8 @@
 
 public class BusinessExceptionMessages
 {
+    public const string CollectedServiceCannotBeReopened = "Tahsilat yapılmış servis yeniden açılamaz veya iptal edilemez.";
+    public const string CollectedServiceCannotBeDeleted = "Tahsilatı bulunan servis silinemez.";
     public const string NotFound = "Servis bulunamadı.";
     public const string AlreadyExists = "Bu servis zaten var.";
     public const string VehicleNotFound = "Araç sistemde kayıtlı değil";

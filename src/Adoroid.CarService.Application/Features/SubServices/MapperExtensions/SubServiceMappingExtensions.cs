@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Features.SubServices.Dtos;
+using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Domain.Entities;
 
 namespace Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -45,6 +45,7 @@ public static class SubServiceMappingExtensions
             Discount = subService.Discount,
             Employee = subService.Employee?.EmployeeFromEntity(),
             EmployeeId = subService.EmployeeId,
+            CompanyRepresentativeName = subService.CompanyRepresentativeName,
             Id = subService.Id,
             MainService = subService.MainService?.MainServiceFromEntity(),
             MainServiceId = subService.MainServiceId,
@@ -54,7 +55,12 @@ public static class SubServiceMappingExtensions
             OperationDate = subService.OperationDate,
             Supplier = subService.Supplier?.SupplierFromEntity(),
             SupplierId = subService.SupplierId,
-            MaterialCost = subService.MaterialCost
+            MaterialCost = subService.MaterialCost,
+            StockItemId = subService.StockItemId,
+            StockQuantity = subService.StockQuantity,
+            StockUnit = subService.StockUnit,
+            StockSaleUnitPrice = subService.StockSaleUnitPrice,
+            StockPurchaseCost = subService.StockPurchaseCost
         };
     }
 

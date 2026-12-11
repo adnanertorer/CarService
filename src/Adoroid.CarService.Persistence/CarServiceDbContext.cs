@@ -55,6 +55,12 @@ public class CarServiceDbContext : DbContext
     public DbSet<UserToCompany> UserToCompanies { get; set; }
     public DbSet<VehicleUser> VehicleUsers { get; set; }
     public DbSet<Booking> Bookings { get; set; }
+    public DbSet<StockCategory> StockCategories { get; set; }
+    public DbSet<StockItem> StockItems { get; set; }
+    public DbSet<StockPurchase> StockPurchases { get; set; }
+    public DbSet<StockConsumption> StockConsumptions { get; set; }
+    public DbSet<CashAccount> CashAccounts { get; set; }
+    public DbSet<CashEntry> CashEntries { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -138,6 +144,30 @@ public class CarServiceDbContext : DbContext
         modelBuilder.Entity<VehicleUser>()
             .HasQueryFilter(RepositoryQueryFilters.TenantFilter, vehicleUser => vehicleUser.TenantId == CurrentTenantId)
             .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, vehicleUser => !vehicleUser.IsDeleted);
+
+        modelBuilder.Entity<StockCategory>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, category => category.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, category => !category.IsDeleted);
+
+        modelBuilder.Entity<StockItem>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, item => item.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, item => !item.IsDeleted);
+
+        modelBuilder.Entity<StockPurchase>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, purchase => purchase.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, purchase => !purchase.IsDeleted);
+
+        modelBuilder.Entity<StockConsumption>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, consumption => consumption.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, consumption => !consumption.IsDeleted);
+
+        modelBuilder.Entity<CashAccount>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, account => account.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, account => !account.IsDeleted);
+
+        modelBuilder.Entity<CashEntry>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, entry => entry.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, entry => !entry.IsDeleted);
 
         modelBuilder.ApplyConfigurationsFromAssembly(assembly: Assembly.GetExecutingAssembly());
     }

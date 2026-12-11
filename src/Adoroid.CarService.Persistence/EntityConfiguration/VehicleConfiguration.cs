@@ -13,7 +13,8 @@ public class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
         builder.Property(b => b.Model).IsRequired().HasMaxLength(50);
         builder.Property(b => b.Year).IsRequired();
         builder.Property(b => b.Plate).IsRequired().HasMaxLength(20);
-        builder.Property(b => b.Engine).HasMaxLength(20);
+        builder.Property(b => b.Engine).HasMaxLength(250);
+        builder.Property(b => b.VeriApiTypeCode).HasMaxLength(32);
         builder.Property(b => b.FuelTypeId).IsRequired();
         builder.Property(b => b.SerialNumber).HasMaxLength(30);
 
