@@ -91,8 +91,6 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TenantId");
-
                     b.ToTable("AccountingTransactions");
                 });
 
@@ -237,6 +235,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AccountingTransactionId")
+                        .HasColumnType("uuid");
+
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -293,6 +294,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.HasIndex("MainServiceId");
 
                     b.HasIndex("StockPurchaseId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "AccountingTransactionId")
                         .IsUnique();
 
                     b.HasIndex("TenantId", "OccurredAt");
@@ -1091,6 +1095,15 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid>("DeletedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<DateOnly?>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("InvoiceItemName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("InvoiceSupplierName")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -1117,6 +1130,10 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("SupplierInvoiceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
@@ -1651,6 +1668,12 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasForeignKey("MainServiceId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Adoroid.CarService.Domain.Entities.AccountingTransaction", "AccountingTransaction")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "AccountingTransactionId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Adoroid.CarService.Domain.Entities.CashAccount", "CashAccount")
                         .WithMany("Entries")
                         .HasForeignKey("TenantId", "CashAccountId")
@@ -1663,6 +1686,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasForeignKey("TenantId", "StockPurchaseId")
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("AccountingTransaction");
 
                     b.Navigation("CashAccount");
 

@@ -14,6 +14,7 @@ public class StockPurchaseConfiguration : IEntityTypeConfiguration<StockPurchase
         builder.Property(purchase => purchase.Unit).HasMaxLength(12).HasDefaultValue("litre");
         builder.Property(purchase => purchase.PackagePrice).HasPrecision(21, 5);
         builder.Property(purchase => purchase.RemainingLitres).HasPrecision(15, 3);
+        builder.Property(purchase => purchase.SupplierInvoiceNumber).HasMaxLength(100);
         builder.HasOne(purchase => purchase.StockItem).WithMany()
             .HasForeignKey(purchase => new { purchase.TenantId, purchase.StockItemId })
             .HasPrincipalKey(item => new { item.TenantId, item.Id }).OnDelete(DeleteBehavior.Restrict);

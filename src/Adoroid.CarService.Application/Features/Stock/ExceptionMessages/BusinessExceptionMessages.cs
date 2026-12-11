@@ -2,6 +2,11 @@ namespace Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
 
 public static class BusinessExceptionMessages
 {
+    public const string InvalidInvoice = "Fatura tarihini ve tedarikçi fatura numarasını kontrol edin.";
+    public const string PurchaseNotFound = "Mal alım kaydı bulunamadı.";
+    public const string InvalidHistoricalPurchasePayment = "Kasa hesabı, ödeme tarihi ve açıklamayı kontrol edin.";
+    public const string PurchaseAlreadyPaid = "Bu alımın kasa hareketi zaten var.";
+    public const string NoPurchasePaymentDue = "Bu kayıtta kasaya işlenecek bir alım tutarı yok.";
     public const string InvalidCategoryName = "Kategori adı 1–80 karakter olmalıdır.";
     public const string CategoryNotFound = "Kategori bulunamadı.";
     public const string DuplicateCategory = "Bu kategori zaten var.";

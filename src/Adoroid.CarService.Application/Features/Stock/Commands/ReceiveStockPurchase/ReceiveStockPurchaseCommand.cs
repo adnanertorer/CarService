@@ -12,7 +12,12 @@ public sealed class ReceiveStockPurchaseCommandHandler(IUnitOfWork unitOfWork) :
     public async Task<Response<Guid>> Handle(ReceiveStockPurchaseCommand request, CancellationToken cancellationToken)
     {
         var note = request.Input.Description?.Trim();
-        var input = request.Input with { Description = string.IsNullOrEmpty(note) ? null : note };
+        var input = request.Input with
+        {
+            Description = string.IsNullOrEmpty(note) ? null : note,
+            SupplierInvoiceNumber = string.IsNullOrWhiteSpace(request.Input.SupplierInvoiceNumber)
+                ? null : request.Input.SupplierInvoiceNumber.Trim()
+        };
         var error = await unitOfWork.Stock.ReceivePackagesAsync(request.StockItemId, input, cancellationToken);
         return error is null ? Response<Guid>.Success(request.StockItemId) : Response<Guid>.Fail(error);
     }

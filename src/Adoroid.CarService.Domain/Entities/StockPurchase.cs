@@ -14,4 +14,8 @@ public class StockPurchase : TenantEntity<Guid, Guid>
     public decimal PackagePrice { get; set; }
     public decimal RemainingLitres { get; set; }
     public bool OpeningBalance { get; set; }
+    public DateOnly? InvoiceDate { get; set; }
+    public string? SupplierInvoiceNumber { get; set; }
+    public string? InvoiceSupplierName { get; set; }
+    public string? InvoiceItemName { get; set; }
 }

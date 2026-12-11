@@ -4,6 +4,8 @@ public class BusinessExceptionMessages
 {
     public const string InvalidReportingPeriod = "Kasa raporu tarih aralığını ve sayfa numarasını kontrol edin.";
     public const string InvalidCollection = "Kasa, tahsilat tutarı ve açıklamayı kontrol edin.";
+    public const string InvalidCollectionDate = "Geçerli bir tahsilat tarihi girin.";
+    public const string ExistingPaymentNotAvailable = "Seçilen cari tahsilat bu servise bağlanamıyor. Tahsilat tarihini ve tutarını kontrol edin.";
     public const string ServiceNotFound = "Servis kaydı bulunamadı.";
     public const string CollectionRequestConflict = "Bu işlem numarası daha önce farklı bilgilerle kullanıldı.";
     public const string ServiceMustBeCompleted = "Tahsilat yalnızca tamamlanmış servise kaydedilebilir.";

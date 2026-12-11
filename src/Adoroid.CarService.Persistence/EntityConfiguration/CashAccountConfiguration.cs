@@ -28,6 +28,10 @@ public class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
         builder.HasOne(entry => entry.MainService).WithMany()
             .HasForeignKey(entry => entry.MainServiceId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(entry => entry.StockPurchaseId).IsUnique();
+        builder.HasOne(entry => entry.AccountingTransaction).WithMany()
+            .HasForeignKey(entry => new { entry.TenantId, entry.AccountingTransactionId })
+            .HasPrincipalKey(transaction => new { transaction.TenantId, transaction.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entry => new { entry.TenantId, entry.AccountingTransactionId }).IsUnique();
         builder.HasOne(entry => entry.CashAccount).WithMany(account => account.Entries)
             .HasForeignKey(entry => new { entry.TenantId, entry.CashAccountId })
             .HasPrincipalKey(account => new { account.TenantId, account.Id })

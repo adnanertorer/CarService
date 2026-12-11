@@ -2,6 +2,7 @@ using Adoroid.CarService.API.Extensions;
 using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockCategory;
 using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockItem;
 using Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase;
+using Adoroid.CarService.Application.Features.Stock.Commands.PostHistoricalPurchasePayment;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockCategory;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockItem;
 using Adoroid.CarService.Application.Features.Stock.Dtos;
@@ -9,6 +10,7 @@ using Adoroid.CarService.Application.Features.Stock.Queries.GetStockActivity;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockCategories;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockItems;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockPurchases;
+using Adoroid.CarService.Application.Features.Stock.Queries.GetStockPurchaseInvoice;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockSuppliers;
 using Poseidon.Core.Application.Contracts;
 
@@ -40,6 +42,10 @@ internal static class StockEndpointsMap
             mediator.SendForDataAsync(new GetStockPurchasesQuery(id), ct));
         group.MapPost("/items/{id:guid}/purchases", (Guid id, StockPurchaseInput input, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new ReceiveStockPurchaseCommand(id, input), ct, noContent: true));
+        group.MapGet("/purchases/{id:guid}/invoice", (Guid id, IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new GetStockPurchaseInvoiceQuery(id), ct));
+        group.MapPost("/purchases/{id:guid}/payment", (Guid id, HistoricalPurchasePaymentInput input, IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new PostHistoricalPurchasePaymentCommand(id, input), ct, noContent: true));
         group.MapGet("/activity", (DateOnly? from, DateOnly? to, int? page, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new GetStockActivityQuery(from, to, page ?? 1), ct));
     }

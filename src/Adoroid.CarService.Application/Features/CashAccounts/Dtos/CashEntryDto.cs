@@ -1,4 +1,4 @@
-using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Enums;
 
 namespace Adoroid.CarService.Application.Features.CashAccounts.Dtos;
 

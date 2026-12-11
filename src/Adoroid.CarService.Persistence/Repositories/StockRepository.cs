@@ -2,6 +2,7 @@ using Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Stock.Abstracts;
 using Adoroid.CarService.Application.Features.Stock.Dtos;
 using Adoroid.CarService.Application.Common.Enums;
+using Adoroid.CarService.Application.Common.Reporting;
 using Adoroid.CarService.Domain.Entities;
 using Adoroid.CarService.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -116,7 +117,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             var payment = await dbContext.CashEntries.AsNoTracking().SingleOrDefaultAsync(entry => entry.StockPurchaseId == existing.Id, ct);
             return existing.StockItemId == stockItemId && existing.SupplierId == input.SupplierId &&
                 existing.PackageLitres == input.PackageLitres && existing.PackageCount == input.PackageCount &&
-                existing.PackagePrice == input.PackagePrice && (paid == 0 ||
+                existing.PackagePrice == input.PackagePrice && existing.SupplierInvoiceNumber == input.SupplierInvoiceNumber &&
+                (!input.InvoiceDate.HasValue || existing.InvoiceDate == input.InvoiceDate) && (paid == 0 ||
                     payment?.CashAccountId == input.CashAccountId) ? null : BusinessExceptionMessages.PurchaseRequestConflict;
         }
 
@@ -134,7 +136,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         if (paid > 0 && !await dbContext.CashAccounts.AnyAsync(account => account.Id == input.CashAccountId, ct))
             return BusinessExceptionMessages.PaymentAccountRequired;
 
-        if (!await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
+        var supplierRecord = await dbContext.Suppliers.AsNoTracking().SingleOrDefaultAsync(supplier => supplier.Id == input.SupplierId, ct);
+        if (supplierRecord is null)
             return BusinessExceptionMessages.SupplierNotFound;
 
         var received = input.PackageLitres * input.PackageCount;
@@ -177,6 +180,10 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
 
         var receipt = NewPurchase(item.Id, input.SupplierId, item.Unit, input.PackageLitres, input.PackageCount, input.PackagePrice, false);
         receipt.Id = input.RequestId;
+        receipt.InvoiceDate = input.InvoiceDate ?? ReportingPeriod.BusinessDate(DateTimeOffset.UtcNow);
+        receipt.SupplierInvoiceNumber = input.SupplierInvoiceNumber;
+        receipt.InvoiceSupplierName = supplierRecord.Name;
+        receipt.InvoiceItemName = item.Name;
         dbContext.StockPurchases.Add(receipt);
         if (paid > 0)
         {
@@ -206,6 +213,73 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         {
             return BusinessExceptionMessages.PurchaseRequestConflict;
         }
+    }
+
+    public async Task<StockPurchaseInvoiceDto?> GetPurchaseInvoiceAsync(Guid purchaseId, CancellationToken ct)
+    {
+        var purchase = await dbContext.StockPurchases.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == purchaseId && !item.OpeningBalance, ct);
+        return purchase is null ? null : new StockPurchaseInvoiceDto(purchase.Id, $"MAL-{purchase.Id:N}",
+            purchase.InvoiceDate ?? ReportingPeriod.BusinessDate(purchase.CreatedAt), purchase.SupplierInvoiceNumber,
+            purchase.InvoiceSupplierName ?? "", purchase.InvoiceItemName ?? "", purchase.Unit,
+            purchase.PackageLitres, purchase.PackageCount, purchase.PackagePrice,
+            purchase.PackageLitres * purchase.PackageCount, purchase.PackagePrice * purchase.PackageCount);
+    }
+
+    public async Task<string?> PostHistoricalPurchasePaymentAsync(Guid purchaseId, HistoricalPurchasePaymentInput input, CancellationToken ct)
+    {
+        var purchase = await dbContext.StockPurchases.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Id == purchaseId && !item.OpeningBalance, ct);
+        if (purchase is null)
+            return BusinessExceptionMessages.PurchaseNotFound;
+
+        var amount = purchase.PackagePrice * purchase.PackageCount;
+        if (amount <= 0 || amount > MaxAmount || decimal.Round(amount, 2) != amount)
+            return BusinessExceptionMessages.NoPurchasePaymentDue;
+
+        var date = ReportingPeriod.StartOfDay(input.PaymentDate)!.Value;
+        var description = string.IsNullOrEmpty(input.Description) ? "Geçmiş mal alımı ödemesi" : input.Description;
+        var existing = await FindPurchasePaymentAsync(purchaseId, input.RequestId, ct);
+        if (existing is not null)
+            return MatchPurchasePayment(existing, purchaseId, input, date, description);
+
+        if (!await dbContext.CashAccounts.AnyAsync(account => account.Id == input.CashAccountId, ct))
+            return BusinessExceptionMessages.PaymentAccountRequired;
+
+        var payment = new CashEntry
+        {
+            Id = Guid.NewGuid(), RequestId = input.RequestId, StockPurchaseId = purchaseId, CashAccountId = input.CashAccountId,
+            Kind = CashEntryKind.StockPurchase, Amount = amount, Description = description, OccurredAt = date
+        };
+        payment.AssignTenant(RequireTenant());
+        dbContext.CashEntries.Add(payment);
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_CashEntries_StockPurchaseId" or "IX_CashEntries_TenantId_RequestId" })
+        {
+            dbContext.Entry(payment).State = EntityState.Detached;
+            existing = await FindPurchasePaymentAsync(purchaseId, input.RequestId, ct);
+            return existing is null ? BusinessExceptionMessages.PurchaseRequestConflict
+                : MatchPurchasePayment(existing, purchaseId, input, date, description);
+        }
+    }
+
+    private Task<CashEntry?> FindPurchasePaymentAsync(Guid purchaseId, Guid requestId, CancellationToken ct) =>
+        dbContext.CashEntries.AsNoTracking().Where(entry => entry.RequestId == requestId || entry.StockPurchaseId == purchaseId)
+            .OrderByDescending(entry => entry.RequestId == requestId).FirstOrDefaultAsync(ct);
+
+    private static string? MatchPurchasePayment(CashEntry entry, Guid purchaseId, HistoricalPurchasePaymentInput input,
+        DateTimeOffset date, string description)
+    {
+        if (entry.RequestId != input.RequestId)
+            return BusinessExceptionMessages.PurchaseAlreadyPaid;
+
+        return entry.StockPurchaseId == purchaseId && entry.CashAccountId == input.CashAccountId &&
+            entry.OccurredAt == date && entry.Description == description ? null : BusinessExceptionMessages.PurchaseRequestConflict;
     }
 
     public async Task<StockActivityReport> GetActivityAsync(DateTimeOffset? from, DateTimeOffset? until, int page, CancellationToken ct)

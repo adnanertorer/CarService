@@ -2,6 +2,7 @@ using Adoroid.CarService.Application.Features.CashAccounts.ExceptionMessages;
 using System.Data;
 using System.Globalization;
 using Adoroid.CarService.Application.Common.Enums;
+using Adoroid.CarService.Application.Common.Reporting;
 using Adoroid.CarService.Application.Features.CashAccounts.Abstracts;
 using Adoroid.CarService.Application.Features.CashAccounts.Dtos;
 using Adoroid.CarService.Domain.Entities;
@@ -26,7 +27,7 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
         BuildQuery(include: null, withDeleted: false, enableTracking: false).OrderBy(account => account.Name)
             .Select(account => new CashAccountDto(account.Id, account.Name, account.Type,
                 account.Entries.Sum(entry => entry.Kind == CashEntryKind.StockPurchase ? -entry.Amount : entry.Amount),
-                account.Entries.OrderBy(entry => entry.OccurredAt).ThenBy(entry => entry.Id)
+                account.Entries.OrderBy(entry => entry.CreatedAt).ThenBy(entry => entry.Id)
                     .Select(entry => entry.Kind == CashEntryKind.Deposit ? (decimal?)entry.Amount : null).FirstOrDefault(),
                 account.Entries.Any())).ToListAsync(ct);
 
@@ -102,7 +103,7 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
                     (!from.HasValue || entry.OccurredAt >= from) && (!until.HasValue || entry.OccurredAt < until)).Sum(entry => entry.Amount),
                 Count = account.Entries.Count(entry => (!from.HasValue || entry.OccurredAt >= from) &&
                     (!until.HasValue || entry.OccurredAt < until)),
-                FirstEntry = account.Entries.OrderBy(entry => entry.OccurredAt).ThenBy(entry => entry.Id)
+                FirstEntry = account.Entries.OrderBy(entry => entry.CreatedAt).ThenBy(entry => entry.Id)
                     .Select(entry => new { entry.Id, entry.Amount, entry.OccurredAt, entry.Kind }).FirstOrDefault()
             }).ToListAsync(ct);
 
@@ -148,8 +149,14 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
             return null;
         var collected = await dbContext.CashEntries.Where(entry => entry.MainServiceId == serviceId &&
             entry.Kind == CashEntryKind.ServicePayment).SumAsync(entry => entry.Amount, ct);
-        return new(Math.Max(0, service.Cost - collected), collected,
-            service.ServiceStatus == (int)MainServiceStatusEnum.Done && service.Cost > collected);
+        var due = Math.Max(0, service.Cost - collected);
+        var canCollect = service.ServiceStatus == (int)MainServiceStatusEnum.Done && due > 0;
+        var charge = canCollect ? await FindServiceChargeAsync(serviceId, ct) : null;
+        List<ExistingServicePaymentDto> existingPayments = charge is null ? [] :
+            await FindUnlinkedPayments(charge, due).OrderByDescending(entry => entry.TransactionDate).ThenBy(entry => entry.Id)
+                .Select(entry => new ExistingServicePaymentDto(entry.Id, entry.Claim, entry.TransactionDate, entry.Description))
+                .ToListAsync(ct);
+        return new(due, collected, canCollect, existingPayments);
     }
 
     public async Task<string?> CollectAsync(Guid serviceId, ServiceCollectionInput input, CancellationToken ct)
@@ -158,7 +165,9 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
         var existing = await FindByRequestIdAsync(input.RequestId, ct);
         if (existing is not null)
             return existing.Kind == CashEntryKind.ServicePayment && existing.MainServiceId == serviceId &&
-                existing.CashAccountId == input.CashAccountId && existing.Amount == input.Amount && existing.Description == input.Description
+                existing.CashAccountId == input.CashAccountId && existing.Amount == input.Amount && existing.Description == input.Description &&
+                (!input.PaymentDate.HasValue || ReportingPeriod.BusinessDate(existing.OccurredAt) == input.PaymentDate) &&
+                (!input.ExistingTransactionId.HasValue || existing.AccountingTransactionId == input.ExistingTransactionId)
                 ? null : BusinessExceptionMessages.CollectionRequestConflict;
 
         var service = await dbContext.MainServices.SingleOrDefaultAsync(item => item.Id == serviceId, ct);
@@ -173,32 +182,45 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
         if (input.Amount > service.Cost - collected)
             return BusinessExceptionMessages.CollectionExceedsDue;
 
-        var charge = await dbContext.AccountingTransactions.AsNoTracking().Where(entry => entry.MainServiceId == serviceId &&
-                entry.TransactionType == (int)TransactionTypeEnum.Payable)
-            .OrderBy(entry => entry.TransactionDate).ThenBy(entry => entry.Id).FirstOrDefaultAsync(ct);
+        var charge = await FindServiceChargeAsync(serviceId, ct);
         if (charge is null)
             return BusinessExceptionMessages.ServiceChargeNotFound;
 
-        var balance = await dbContext.AccountingTransactions.Where(entry => entry.AccountOwnerId == charge.AccountOwnerId &&
-                entry.AccountOwnerType == charge.AccountOwnerType).SumAsync(entry => entry.Debt - entry.Claim, ct);
-        var now = DateTimeOffset.UtcNow;
+        var occurredAt = ReportingPeriod.StartOfDay(input.PaymentDate) ?? DateTimeOffset.UtcNow;
+        AccountingTransaction accountEntry;
+        if (input.ExistingTransactionId.HasValue)
+        {
+            var previousPayment = await FindUnlinkedPayments(charge, service.Cost - collected)
+                .SingleOrDefaultAsync(entry => entry.Id == input.ExistingTransactionId && entry.Claim == input.Amount, ct);
+            if (previousPayment is null || (input.PaymentDate.HasValue &&
+                ReportingPeriod.BusinessDate(new DateTimeOffset(previousPayment.TransactionDate, TimeSpan.Zero)) != input.PaymentDate))
+                return BusinessExceptionMessages.ExistingPaymentNotAvailable;
+
+            accountEntry = previousPayment;
+            occurredAt = new DateTimeOffset(previousPayment.TransactionDate, TimeSpan.Zero);
+        }
+        else
+        {
+            var balance = await dbContext.AccountingTransactions.Where(entry => entry.AccountOwnerId == charge.AccountOwnerId &&
+                    entry.AccountOwnerType == charge.AccountOwnerType).SumAsync(entry => entry.Debt - entry.Claim, ct);
+            accountEntry = new AccountingTransaction
+            {
+                Id = Guid.NewGuid(), AccountOwnerId = charge.AccountOwnerId, AccountOwnerType = charge.AccountOwnerType,
+                Claim = input.Amount, Balance = balance - input.Amount, TransactionDate = occurredAt.UtcDateTime,
+                Description = input.Description, TransactionType = (int)TransactionTypeEnum.Receivable, MainServiceId = serviceId
+            };
+            accountEntry.AssignTenant(RequireTenant());
+            dbContext.AccountingTransactions.Add(accountEntry);
+        }
+
         var receipt = new CashEntry
         {
             Id = Guid.NewGuid(), RequestId = input.RequestId, CashAccountId = input.CashAccountId,
-            Amount = input.Amount, Description = input.Description!, OccurredAt = now,
-            Kind = CashEntryKind.ServicePayment, MainServiceId = serviceId
+            Amount = input.Amount, Description = input.Description!, OccurredAt = occurredAt,
+            Kind = CashEntryKind.ServicePayment, MainServiceId = serviceId, AccountingTransactionId = accountEntry.Id
         };
         receipt.AssignTenant(RequireTenant());
         dbContext.CashEntries.Add(receipt);
-
-        var accountEntry = new AccountingTransaction
-        {
-            Id = Guid.NewGuid(), AccountOwnerId = charge.AccountOwnerId, AccountOwnerType = charge.AccountOwnerType,
-            Claim = input.Amount, Balance = balance - input.Amount, TransactionDate = now.UtcDateTime,
-            Description = input.Description, TransactionType = (int)TransactionTypeEnum.Receivable, MainServiceId = serviceId
-        };
-        accountEntry.AssignTenant(RequireTenant());
-        dbContext.AccountingTransactions.Add(accountEntry);
         service.MarkAsUpdated(actor.UserId);
 
         try
@@ -221,6 +243,19 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
             return BusinessExceptionMessages.CollectionChanged;
         }
     }
+
+    private Task<AccountingTransaction?> FindServiceChargeAsync(Guid serviceId, CancellationToken ct) =>
+        dbContext.AccountingTransactions.AsNoTracking().Where(entry => entry.MainServiceId == serviceId &&
+            entry.TransactionType == (int)TransactionTypeEnum.Payable)
+            .OrderBy(entry => entry.TransactionDate).ThenBy(entry => entry.Id).FirstOrDefaultAsync(ct);
+
+    private IQueryable<AccountingTransaction> FindUnlinkedPayments(AccountingTransaction charge, decimal due) =>
+        dbContext.AccountingTransactions.AsNoTracking().Where(entry =>
+            entry.AccountOwnerId == charge.AccountOwnerId && entry.AccountOwnerType == charge.AccountOwnerType &&
+            entry.TransactionType == (int)TransactionTypeEnum.Receivable && entry.MainServiceId == null &&
+            entry.Claim > 0 && entry.Claim <= due &&
+            !dbContext.CashEntries.Any(receipt => receipt.AccountingTransactionId == entry.Id) &&
+            !dbContext.AccountingTransactions.Any(adjustment => adjustment.AdjustedTransactionId == entry.Id));
 
     private Task<CashEntry?> FindByRequestIdAsync(Guid requestId, CancellationToken ct) =>
         dbContext.CashEntries.AsNoTracking().SingleOrDefaultAsync(entry => entry.RequestId == requestId, ct);
