@@ -25,10 +25,14 @@ public static class VehicleEndpointsMap
 
         var catalog = builder.MapGroup(apiPath + "/catalog")
             .RequireAuthorization(policy => policy.AddAuthenticationSchemes(schemes).RequireAuthenticatedUser());
-        catalog.MapGet("/brands", async (VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
-            CatalogResult(await source.GetBrandsAsync(cancellationToken)));
-        catalog.MapGet("/models", async (string brand, VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
-            CatalogResult(await source.GetModelsAsync(brand, cancellationToken)));
+        catalog.MapGet("/brands", async (int? year, VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
+            IsCatalogYear(year) ? CatalogResult(await source.GetBrandsAsync(year, cancellationToken)) : InvalidCatalogInput());
+        catalog.MapGet("/models", async (string brand, int? year, VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
+            IsCatalogYear(year) && ValidCatalogName(brand)
+                ? CatalogResult(await source.GetModelsAsync(brand.Trim(), year, cancellationToken)) : InvalidCatalogInput());
+        catalog.MapGet("/types", async (string brand, string model, int year, VeriApiVehicleCatalog source, CancellationToken cancellationToken) =>
+            IsCatalogYear(year) && ValidCatalogName(brand) && ValidCatalogName(model)
+                ? CatalogResult(await source.GetTypesAsync(brand.Trim(), model.Trim(), year, cancellationToken)) : InvalidCatalogInput());
 
         builder.MapPoseidonCommand<CreateVehicleCommand, VehicleDto>(apiPath)
             .RequireAuthorization(policy =>
@@ -89,7 +93,11 @@ public static class VehicleEndpointsMap
         return builder;
     }
 
-    private static IResult CatalogResult(VeriApiVehicleCatalog.CatalogOption[]? options) =>
+    private static bool IsCatalogYear(int? year) => year is null || year >= 1900 && year <= DateTime.UtcNow.Year + 1;
+    private static bool ValidCatalogName(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= 250;
+    private static IResult InvalidCatalogInput() => Results.BadRequest("Araç kataloğu parametreleri geçersiz.");
+
+    private static IResult CatalogResult<T>(T[]? options) =>
         options is null
             ? Results.Problem("Araç kataloğuna şu anda erişilemiyor.", statusCode: StatusCodes.Status503ServiceUnavailable)
             : Results.Ok(options);

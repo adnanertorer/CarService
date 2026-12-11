@@ -11,7 +11,7 @@ using Poseidon.Core.Application.Contracts;
 namespace Adoroid.CarService.Application.Features.Vehicles.Commands.Create;
 
 public record CreateVehicleCommand(Guid? CustomerId, string Brand, string Model, int Year, string Plate,
-    int FuelTypeId, string? Engine, string SerialNumber) : IRequest<Response<VehicleDto>>;
+    int FuelTypeId, string? Engine, string SerialNumber, string? VeriApiTypeCode = null) : IRequest<Response<VehicleDto>>;
 
 public class CreateVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser) : IRequestHandler<CreateVehicleCommand, Response<VehicleDto>>
 {
@@ -26,6 +26,7 @@ public class CreateVehicleCommandHandler(IUnitOfWork unitOfWork, ICurrentUser cu
         {
             Brand = request.Brand,
             Engine = request.Engine,
+            VeriApiTypeCode = string.IsNullOrWhiteSpace(request.VeriApiTypeCode) ? null : request.VeriApiTypeCode,
             FuelTypeId = request.FuelTypeId,
             Model = request.Model,
             Plate = request.Plate,

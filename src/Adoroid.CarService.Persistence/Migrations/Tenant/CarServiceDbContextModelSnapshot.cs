@@ -177,6 +177,123 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.ToTable("Bookings");
                 });
 
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.CashAccount", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("CashAccounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_CashAccounts_Type", "\"Type\" IN (1, 2)");
+                        });
+                });
+
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.CashEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CashAccountId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "OccurredAt");
+
+                    b.HasIndex("TenantId", "RequestId")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "CashAccountId", "OccurredAt");
+
+                    b.ToTable("CashEntries", t =>
+                        {
+                            t.HasCheckConstraint("CK_CashEntries_Amount", "\"Amount\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.City", b =>
                 {
                     b.Property<int>("Id")
@@ -1371,8 +1488,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasColumnType("uuid");
 
                     b.Property<string>("Engine")
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
 
                     b.Property<int>("FuelTypeId")
                         .HasColumnType("integer");
@@ -1403,6 +1520,10 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid>("UpdatedBy")
                         .HasMaxLength(64)
                         .HasColumnType("uuid");
+
+                    b.Property<string>("VeriApiTypeCode")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<int>("Year")
                         .HasColumnType("integer");
@@ -1498,6 +1619,18 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Navigation("Company");
 
                     b.Navigation("MobileUser");
+                });
+
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.CashEntry", b =>
+                {
+                    b.HasOne("Adoroid.CarService.Domain.Entities.CashAccount", "CashAccount")
+                        .WithMany("Entries")
+                        .HasForeignKey("TenantId", "CashAccountId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CashAccount");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.Company", b =>
@@ -1769,6 +1902,11 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Navigation("Customer");
 
                     b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.CashAccount", b =>
+                {
+                    b.Navigation("Entries");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.City", b =>

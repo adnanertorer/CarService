@@ -35,6 +35,7 @@ public class GetListVehiclesQueryHandler(IUnitOfWork unitOfWork) : IRequestHandl
                     SerialNumber = veh.SerialNumber,
                     Year = veh.Year,
                     Engine = veh.Engine,
+                    VeriApiTypeCode = veh.VeriApiTypeCode,
                     FuelTypeId = veh.FuelTypeId
                 }
             }; 
@@ -60,6 +61,7 @@ public class GetListVehiclesQueryHandler(IUnitOfWork unitOfWork) : IRequestHandl
                 SerialNumber = i.Vehicle.SerialNumber,
                 Year = i.Vehicle.Year,
                 Engine = i.Vehicle.Engine,
+                VeriApiTypeCode = i.Vehicle.VeriApiTypeCode,
                 FuelTypeId = i.Vehicle.FuelTypeId,
                 Customer = i.Customer != null ? new CustomerDto
                 {

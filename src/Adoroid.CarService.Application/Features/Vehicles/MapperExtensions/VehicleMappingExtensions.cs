@@ -11,6 +11,7 @@ public static class VehicleMappingExtensions
         {
             Brand = vehicle.Brand,
             Engine = vehicle.Engine,
+            VeriApiTypeCode = vehicle.VeriApiTypeCode,
             FuelTypeId = vehicle.FuelTypeId,
             Id = vehicle.Id,
             Model = vehicle.Model,

@@ -74,8 +74,9 @@ git clone https://github.com/adnanertorer/CarService.git
 For Docker Compose, save the key as `VERIAPI_API_KEY` in the local `.env` file.
 When running the API outside Compose, use the `VeriApi__ApiKey` environment variable.
 
-The backend caches requested brand and model lists for one day across all tenants.
-The vehicle forms accept manual input when catalog data is unavailable or a vehicle is missing.
+The backend caches the requested brand, model and engine/trim lists for one day across all tenants.
+The vehicle forms filter catalog suggestions by model year and save the selected type's `tam_kod`
+with the vehicle. They accept manual input when the catalog is unavailable or a vehicle is missing.
 
 ## Parts Catalogue (EmshCloud)
 

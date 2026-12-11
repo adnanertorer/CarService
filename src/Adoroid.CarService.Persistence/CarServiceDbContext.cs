@@ -59,6 +59,8 @@ public class CarServiceDbContext : DbContext
     public DbSet<StockItem> StockItems { get; set; }
     public DbSet<StockPurchase> StockPurchases { get; set; }
     public DbSet<StockConsumption> StockConsumptions { get; set; }
+    public DbSet<CashAccount> CashAccounts { get; set; }
+    public DbSet<CashEntry> CashEntries { get; set; }
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -158,6 +160,14 @@ public class CarServiceDbContext : DbContext
         modelBuilder.Entity<StockConsumption>()
             .HasQueryFilter(RepositoryQueryFilters.TenantFilter, consumption => consumption.TenantId == CurrentTenantId)
             .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, consumption => !consumption.IsDeleted);
+
+        modelBuilder.Entity<CashAccount>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, account => account.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, account => !account.IsDeleted);
+
+        modelBuilder.Entity<CashEntry>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, entry => entry.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, entry => !entry.IsDeleted);
 
         modelBuilder.ApplyConfigurationsFromAssembly(assembly: Assembly.GetExecutingAssembly());
     }

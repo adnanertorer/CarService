@@ -208,6 +208,7 @@ app.CustomerEndpoint();
 app.EmployeeEndpoint();
 app.MainServiceEndpoint();
 app.MapStockEndpoints();
+app.MapCashAccountEndpoints();
 app.SubServiceEndpoint();
 app.SupplierEndpoint();
 app.VehicleEndpoint();
