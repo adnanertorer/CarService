@@ -1,7 +1,7 @@
 using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
+using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
-using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.SubServices.MapperExtensions;
@@ -16,7 +16,7 @@ public record UpdateSubServiceCommand(Guid Id, string Operation, Guid? EmployeeI
     Guid? StockItemId = null, decimal? StockQuantity = null, bool DeductExistingStock = false) : IRequest<Response<SubServiceDto>>;
 
 public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
-    ILogger<UpdateSubServiceCommandHandler> logger, IStockRepository stock)
+    ILogger<UpdateSubServiceCommandHandler> logger)
     : IRequestHandler<UpdateSubServiceCommand, Response<SubServiceDto>>
 {
     
@@ -31,6 +31,10 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
+        if (mainServiceEntity.ServiceStatus == (int)MainServiceStatusEnum.Done &&
+            (await unitOfWork.CashAccounts.GetCollectionAsync(mainServiceEntity.Id, cancellationToken))?.Collected > 0)
+            return Response<SubServiceDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotChange);
+
         var employeeId = request.EmployeeId == Guid.Empty ? null : request.EmployeeId;
         var employee = employeeId is Guid id
             ? await unitOfWork.Employees.GetByIdAsync(id, true, cancellationToken)
@@ -44,7 +48,7 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         {
             var company = await unitOfWork.Companies.GetByIdAsync(mainServiceEntity.TenantId, cancellationToken);
             if (company is null)
-                return Response<SubServiceDto>.Fail("Şirket kaydı bulunamadı.");
+                return Response<SubServiceDto>.Fail(BusinessExceptionMessages.CompanyNotFound);
 
             companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
         }
@@ -53,14 +57,14 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         var stockItemId = request.StockItemId ?? entity.StockItemId;
         if (stockItemId is Guid selectedItem && selectedItem != Guid.Empty)
         {
-            var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, stock, cancellationToken,
+            var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, unitOfWork.Stock, cancellationToken,
                 request.DeductExistingStock);
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
         }
         else
         {
-            var error = await ServiceStockMaterial.RestoreAsync(entity, stock, cancellationToken);
+            var error = await ServiceStockMaterial.RestoreAsync(entity, unitOfWork.Stock, cancellationToken);
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
 

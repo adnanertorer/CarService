@@ -1,7 +1,6 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
-using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
@@ -12,7 +11,7 @@ namespace Adoroid.CarService.Application.Features.SubServices.Commands.Delete;
 public record DeleteSubServiceCommand(Guid Id) : IRequest<Response<Guid>>;
 
 public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
-    ILogger<DeleteSubServiceCommandHandler> logger, IStockRepository stock)
+    ILogger<DeleteSubServiceCommandHandler> logger)
     : IRequestHandler<DeleteSubServiceCommand, Response<Guid>>
 {
     public async Task<Response<Guid>> Handle(DeleteSubServiceCommand request, CancellationToken cancellationToken)
@@ -22,7 +21,10 @@ public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (entity is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
-        var error = await ServiceStockMaterial.RestoreAsync(entity, stock, cancellationToken);
+        if ((await unitOfWork.CashAccounts.GetCollectionAsync(entity.MainServiceId, cancellationToken))?.Collected > 0)
+            return Response<Guid>.Fail(BusinessExceptionMessages.CollectedServiceItemCannotBeDeleted);
+
+        var error = await ServiceStockMaterial.RestoreAsync(entity, unitOfWork.Stock, cancellationToken);
         if (error is not null)
             return Response<Guid>.Fail(error);
 

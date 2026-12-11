@@ -264,10 +264,19 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("MainServiceId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("RequestId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("StockPurchaseId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("TenantId")
@@ -281,10 +290,17 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
                     b.HasKey("Id");
 
+                    b.HasIndex("MainServiceId");
+
+                    b.HasIndex("StockPurchaseId")
+                        .IsUnique();
+
                     b.HasIndex("TenantId", "OccurredAt");
 
                     b.HasIndex("TenantId", "RequestId")
                         .IsUnique();
+
+                    b.HasIndex("TenantId", "StockPurchaseId");
 
                     b.HasIndex("TenantId", "CashAccountId", "OccurredAt");
 
@@ -1105,6 +1121,13 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("litre");
+
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1623,6 +1646,11 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.CashEntry", b =>
                 {
+                    b.HasOne("Adoroid.CarService.Domain.Entities.MainService", "MainService")
+                        .WithMany()
+                        .HasForeignKey("MainServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Adoroid.CarService.Domain.Entities.CashAccount", "CashAccount")
                         .WithMany("Entries")
                         .HasForeignKey("TenantId", "CashAccountId")
@@ -1630,7 +1658,17 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Adoroid.CarService.Domain.Entities.StockPurchase", "StockPurchase")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StockPurchaseId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("CashAccount");
+
+                    b.Navigation("MainService");
+
+                    b.Navigation("StockPurchase");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.Company", b =>

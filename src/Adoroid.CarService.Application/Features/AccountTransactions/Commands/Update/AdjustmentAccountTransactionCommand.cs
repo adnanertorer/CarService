@@ -1,4 +1,4 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Caching;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
@@ -32,6 +32,9 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork,
 
         if(entity.MainServiceId is null)
             return Response<AccountTransactionDto>.Fail(BusinessExceptionMessages.MainServiceIdCannotBeNull);
+
+        if ((await unitOfWork.CashAccounts.GetCollectionAsync(entity.MainServiceId.Value, cancellationToken))?.Collected > 0)
+            return Response<AccountTransactionDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotBeAdjusted);
 
         var mainService = await unitOfWork.MainServices.GetByIdWithVehiclesAsync(entity.MainServiceId.Value, false, cancellationToken);
 

@@ -1,12 +1,7 @@
+using Adoroid.CarService.Domain.Enums;
 using Poseidon.Core.Abstracts.Entites.Tenancy;
 
 namespace Adoroid.CarService.Domain.Entities;
-
-public enum CashAccountType
-{
-    Cash = 1,
-    Bank = 2
-}
 
 public class CashAccount : TenantEntity<Guid, Guid>
 {

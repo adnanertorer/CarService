@@ -1,12 +1,22 @@
-using Adoroid.CarService.Application.Features.Stock;
+using Adoroid.CarService.Application.Features.Stock.ExceptionMessages;
+using Adoroid.CarService.Application.Features.Stock.Abstracts;
+using Adoroid.CarService.Application.Features.Stock.Dtos;
+using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Poseidon.Core.Contracts.Tenancy;
+using Poseidon.Core.Contracts.Auth;
+using Poseidon.Core.Repositories.Tenancy;
+using System.Data;
 
 namespace Adoroid.CarService.Persistence.Repositories;
 
-public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvider<Guid> tenantProvider) : IStockRepository
+public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider<Guid> currentUserProvider,
+    ICurrentTenantProvider<Guid> tenantProvider) :
+    TenantRepositoryBase<StockItem, Guid, CarServiceDbContext, Guid>(dbContext, currentUserProvider, tenantProvider, dbContext.UsesSaveChangesAudit),
+    IStockRepository
 {
     private const int PageSize = 25;
     private const decimal MaxLitres = 999_999_999_999.999m;
@@ -28,7 +38,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         category.NormalizedName = name.ToUpperInvariant();
         if (!id.HasValue)
         {
-            category.AssignTenant(tenantProvider.TenantId);
+            category.AssignTenant(RequireTenant());
             dbContext.StockCategories.Add(category);
         }
 
@@ -50,12 +60,15 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
             .Select(supplier => new StockSupplierDto(supplier.Id, supplier.Name)).ToListAsync(ct);
 
     public Task<StockItem?> GetSellableItemAsync(Guid id, CancellationToken ct) =>
-        dbContext.StockItems.AsNoTracking().SingleOrDefaultAsync(
+        BuildQuery(include: null, withDeleted: false, enableTracking: false).SingleOrDefaultAsync(
             item => item.Id == id && item.IsSellable && item.SaleUnitPrice != null, ct);
+
+    public Task<bool> IsBatchTrackedAsync(Guid id, CancellationToken ct) =>
+        Query().AnyAsync(item => item.Id == id && item.TracksPackages, ct);
 
     public async Task<StockPage> ListItemsAsync(Guid? categoryId, string? search, int page, CancellationToken ct, bool sellableOnly = false)
     {
-        var query = dbContext.StockItems.AsNoTracking();
+        var query = BuildQuery(include: null, withDeleted: false, enableTracking: false);
         if (categoryId.HasValue)
             query = query.Where(item => item.CategoryId == categoryId);
         if (sellableOnly)
@@ -88,45 +101,97 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
             .Select(purchase => new StockPurchaseDto(purchase.Id, dbContext.Suppliers
                     .Where(supplier => supplier.Id == purchase.SupplierId).Select(supplier => supplier.Name).FirstOrDefault(),
                 purchase.PackageLitres, purchase.PackageCount, purchase.PackagePrice, purchase.RemainingLitres,
-                purchase.OpeningBalance, purchase.CreatedAt)).ToListAsync(ct);
+                purchase.OpeningBalance, purchase.CreatedAt, purchase.Unit,
+                dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => entry.CashAccount.Name).FirstOrDefault(),
+                dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
+                    ?? (!purchase.OpeningBalance && purchase.PackagePrice == 0 ? 0m : null))).ToListAsync(ct);
 
     public async Task<string?> ReceivePackagesAsync(Guid stockItemId, StockPurchaseInput input, CancellationToken ct)
     {
         var existing = await dbContext.StockPurchases.AsNoTracking()
             .SingleOrDefaultAsync(purchase => purchase.Id == input.RequestId, ct);
+        var paid = input.PackagePrice * input.PackageCount;
         if (existing is not null)
+        {
+            var payment = await dbContext.CashEntries.AsNoTracking().SingleOrDefaultAsync(entry => entry.StockPurchaseId == existing.Id, ct);
             return existing.StockItemId == stockItemId && existing.SupplierId == input.SupplierId &&
                 existing.PackageLitres == input.PackageLitres && existing.PackageCount == input.PackageCount &&
-                existing.PackagePrice == input.PackagePrice ? null : "Bu stok giriş numarası daha önce kullanıldı.";
+                existing.PackagePrice == input.PackagePrice && (paid == 0 ||
+                    payment?.CashAccountId == input.CashAccountId) ? null : BusinessExceptionMessages.PurchaseRequestConflict;
+        }
 
-        var item = await dbContext.StockItems.SingleOrDefaultAsync(item => item.Id == stockItemId, ct);
-        if (item is null || item.Unit != "litre")
-            return "Litre birimiyle kayıtlı stok malzemesi bulunamadı.";
+        var item = await GetAsync(item => item.Id == stockItemId, enableTracking: true, cancellationToken: ct);
+        if (item is null)
+            return BusinessExceptionMessages.ItemNotFound;
+
+        if ((item.Unit is "adet" or "takım" && decimal.Truncate(input.PackageLitres) != input.PackageLitres) ||
+            (item.Unit != "litre" && input.PackageCount != 1))
+            return BusinessExceptionMessages.InvalidUnitQuantity;
+
+        if (paid > MaxAmount)
+            return BusinessExceptionMessages.PaymentLimitExceeded;
+
+        if (paid > 0 && !await dbContext.CashAccounts.AnyAsync(account => account.Id == input.CashAccountId, ct))
+            return BusinessExceptionMessages.PaymentAccountRequired;
 
         if (!await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
-            return "Tedarikçi bulunamadı.";
+            return BusinessExceptionMessages.SupplierNotFound;
 
         var received = input.PackageLitres * input.PackageCount;
         if (received + item.Quantity > MaxLitres)
-            return "Toplam stok miktarı kayıt sınırını aşıyor.";
+            return BusinessExceptionMessages.StockLimitExceeded;
 
         if (!item.TracksPackages && item.Quantity > 0)
         {
             if (item.PurchaseUnitPrice is not decimal price || item.SupplierId is not Guid supplier)
-                return "Mevcut litre bakiyesini taşımak için stok kartına tedarikçi ve birim alış fiyatı girin.";
+                return BusinessExceptionMessages.LegacyValuationRequired;
 
             var value = price * item.Quantity;
             if (value > MaxAmount)
-                return "Mevcut stok bakiyesinin alış tutarı kayıt sınırını aşıyor.";
+                return BusinessExceptionMessages.LegacyValuationLimitExceeded;
 
-            dbContext.StockPurchases.Add(NewPurchase(item.Id, supplier, item.Quantity, 1, value, true));
+            dbContext.StockPurchases.Add(NewPurchase(item.Id, supplier, item.Unit, item.Quantity, 1, value, true));
         }
 
-        var receipt = NewPurchase(item.Id, input.SupplierId, input.PackageLitres, input.PackageCount, input.PackagePrice, false);
+        if (!item.TracksPackages)
+        {
+            var olderUses = await dbContext.SubServices.Where(service => service.StockItemId == item.Id &&
+                service.StockPurchaseUnitPrice != null && service.StockQuantity > 0).ToListAsync(ct);
+            foreach (var use in olderUses)
+            {
+                var oldQuantity = use.StockQuantity!.Value;
+                var oldLot = NewPurchase(item.Id, use.SupplierId ?? item.SupplierId ?? input.SupplierId, item.Unit,
+                    oldQuantity, 1, oldQuantity * use.StockPurchaseUnitPrice!.Value, true);
+                oldLot.RemainingLitres = 0;
+                dbContext.StockPurchases.Add(oldLot);
+                var allocation = new StockConsumption
+                {
+                    Id = Guid.NewGuid(), SubServiceId = use.Id, StockPurchaseId = oldLot.Id,
+                    Litres = oldQuantity, Sequence = 1
+                };
+                allocation.AssignTenant(RequireTenant());
+                dbContext.StockConsumptions.Add(allocation);
+                use.StockPurchaseUnitPrice = null;
+            }
+        }
+
+        var receipt = NewPurchase(item.Id, input.SupplierId, item.Unit, input.PackageLitres, input.PackageCount, input.PackagePrice, false);
         receipt.Id = input.RequestId;
         dbContext.StockPurchases.Add(receipt);
+        if (paid > 0)
+        {
+            var payment = new CashEntry
+            {
+                Id = Guid.NewGuid(), RequestId = input.RequestId, StockPurchaseId = receipt.Id, CashAccountId = input.CashAccountId,
+                Kind = CashEntryKind.StockPurchase, Amount = paid, Description = input.Description ?? $"Malzeme alımı: {item.Name}",
+                OccurredAt = DateTimeOffset.UtcNow
+            };
+            payment.AssignTenant(RequireTenant());
+            dbContext.CashEntries.Add(payment);
+        }
         item.Quantity += received;
         item.TracksPackages = true;
+        item.SupplierId = input.SupplierId;
         try
         {
             await dbContext.SaveChangesAsync(ct);
@@ -134,26 +199,76 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         }
         catch (DbUpdateConcurrencyException)
         {
-            return "Stok başka bir işlemde değişti. Listeyi yenileyip tekrar deneyin.";
+            return BusinessExceptionMessages.StockChanged;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_StockPurchases" })
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_StockPurchases" or "IX_CashEntries_TenantId_RequestId" })
         {
-            return "Bu stok giriş numarası daha önce kullanıldı.";
+            return BusinessExceptionMessages.PurchaseRequestConflict;
         }
+    }
+
+    public async Task<StockActivityReport> GetActivityAsync(DateTimeOffset? from, DateTimeOffset? until, int page, CancellationToken ct)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var purchases = dbContext.StockPurchases.AsNoTracking().Where(purchase => !purchase.OpeningBalance);
+        var usage = dbContext.SubServices.AsNoTracking().Where(service => service.StockItemId != null &&
+            service.StockQuantity != null && service.StockUnit != null);
+        if (from.HasValue)
+        {
+            purchases = purchases.Where(purchase => purchase.CreatedAt >= from);
+            usage = usage.Where(service => service.OperationDate >= from.Value.UtcDateTime);
+        }
+        if (until.HasValue)
+        {
+            purchases = purchases.Where(purchase => purchase.CreatedAt < until);
+            usage = usage.Where(service => service.OperationDate < until.Value.UtcDateTime);
+        }
+
+        var offset = (page - 1) * PageSize;
+        var purchased = await purchases.OrderByDescending(purchase => purchase.CreatedAt).ThenByDescending(purchase => purchase.Id)
+            .Skip(offset).Take(PageSize + 1)
+            .Select(purchase => new StockActivityPurchase(purchase.Id, purchase.StockItem.Name, purchase.Unit,
+                purchase.CreatedAt, purchase.PackageLitres * purchase.PackageCount, purchase.PackagePrice * purchase.PackageCount,
+                dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
+                    ?? (purchase.PackagePrice == 0 ? 0m : null),
+                dbContext.Suppliers.Where(supplier => supplier.Id == purchase.SupplierId).Select(supplier => supplier.Name).FirstOrDefault(),
+                dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => entry.CashAccount.Name).FirstOrDefault()))
+            .ToListAsync(ct);
+        var used = await usage.OrderByDescending(service => service.OperationDate).ThenByDescending(service => service.Id)
+            .Skip(offset).Take(PageSize + 1)
+            .Select(service => new StockUsageRow(service.Id, service.MainServiceId, service.Operation,
+                service.Material ?? "", service.MainService.Vehicle == null ? null : service.MainService.Vehicle.Plate,
+                service.OperationDate, service.StockQuantity!.Value, service.StockUnit!, service.MaterialCost ?? 0,
+                service.StockPurchaseCost, service.MainService.ServiceStatus))
+            .ToListAsync(ct);
+
+        var morePurchases = purchased.Count > PageSize;
+        var moreUsage = used.Count > PageSize;
+        if (morePurchases) purchased.RemoveAt(PageSize);
+        if (moreUsage) used.RemoveAt(PageSize);
+        var totals = await usage.Where(service => service.MainService.ServiceStatus == (int)MainServiceStatusEnum.Done)
+            .GroupBy(_ => 1).Select(group => new
+            {
+                Margin = group.Where(service => service.StockPurchaseCost.HasValue)
+                    .Sum(service => (service.MaterialCost ?? 0) - service.StockPurchaseCost!.Value),
+                Uncosted = group.Count(service => !service.StockPurchaseCost.HasValue)
+            }).SingleOrDefaultAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new(purchased, used, morePurchases, moreUsage, totals?.Margin ?? 0m, totals?.Uncosted ?? 0);
     }
 
     public async Task<StockQuantityResult> AdjustQuantityAsync(Guid itemId, string unit, decimal usageDelta, CancellationToken ct)
     {
-        var item = await dbContext.StockItems.SingleOrDefaultAsync(item => item.Id == itemId, ct);
+        var item = await GetAsync(item => item.Id == itemId, enableTracking: true, cancellationToken: ct);
         if (item is null || item.Unit != unit || item.TracksPackages)
-            return new(null, "Stok malzemesi veya kayıtlı birimi bulunamadı.");
+            return new(null, BusinessExceptionMessages.ItemOrUnitNotFound);
 
         if (item.Quantity - usageDelta < 0)
-            return new(null, "Bu işlem için stokta yeterli malzeme yok.");
+            return new(null, BusinessExceptionMessages.InsufficientStock);
 
         if (item.Quantity - usageDelta > MaxLitres)
-            return new(null, "İade sonrası stok miktarı kayıt sınırını aşıyor.");
+            return new(null, BusinessExceptionMessages.ReturnLimitExceeded);
 
         item.Quantity -= usageDelta;
         return new(item.PurchaseUnitPrice);
@@ -169,22 +284,22 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
             .Where(allocation => allocation.SubServiceId == subServiceId)
             .OrderBy(allocation => allocation.Sequence).ToListAsync(ct);
         var target = itemId is Guid selectedId
-            ? await dbContext.StockItems.SingleOrDefaultAsync(item => item.Id == selectedId && item.TracksPackages, ct)
+            ? await GetAsync(item => item.Id == selectedId && item.TracksPackages, enableTracking: true, cancellationToken: ct)
             : null;
         var sameItem = target is not null && allocations.Count > 0 &&
             allocations[0].StockPurchase.StockItemId == target.Id;
         var allocated = allocations.Sum(allocation => allocation.Litres);
         var needed = target is not null ? litres - (sameItem ? allocated : 0) : 0;
         if (target is not null && needed > target.Quantity)
-            return new(null, "Bu işlem için yeterli litre stoku yok.");
+            return new(null, BusinessExceptionMessages.InsufficientStock);
 
         var restore = !sameItem ? allocated : Math.Max(0, -needed);
         if (restore > 0)
         {
             var oldItemId = allocations[0].StockPurchase.StockItemId;
-            var oldItem = sameItem ? target! : await dbContext.StockItems.SingleAsync(item => item.Id == oldItemId, ct);
+            var oldItem = sameItem ? target! : await Query().SingleAsync(item => item.Id == oldItemId, ct);
             if (oldItem.Quantity + restore > MaxLitres)
-                return new(null, "İade sonrası stok miktarı kayıt sınırını aşıyor.");
+                return new(null, BusinessExceptionMessages.ReturnLimitExceeded);
 
             oldItem.Quantity += restore;
             for (var index = allocations.Count - 1; index >= 0 && restore > 0; index--)
@@ -211,13 +326,14 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
                     purchase.StockItemId == target.Id && purchase.RemainingLitres > 0)
                 .OrderBy(purchase => purchase.CreatedAt).ThenBy(purchase => purchase.Id).ToListAsync(ct);
             var remaining = needed;
-            foreach (var purchase in purchases)
-                Allocate(purchase, purchase.OpeningBalance ? purchase.RemainingLitres : purchase.RemainingLitres % purchase.PackageLitres);
+            if (target.Unit == "litre")
+                foreach (var purchase in purchases)
+                    Allocate(purchase, purchase.OpeningBalance ? purchase.RemainingLitres : purchase.RemainingLitres % purchase.PackageLitres);
             foreach (var purchase in purchases)
                 Allocate(purchase, purchase.RemainingLitres);
 
             if (remaining > 0)
-                return new(null, "Paket bakiyesi yetersiz. Stok girişlerini kontrol edin.");
+                return new(null, BusinessExceptionMessages.InsufficientBatchBalance);
 
             target.Quantity -= needed;
 
@@ -232,7 +348,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
                     Id = Guid.NewGuid(), SubServiceId = subServiceId, StockPurchaseId = purchase.Id,
                     Sequence = allocations.Count == 0 ? 1 : allocations[^1].Sequence + 1, Litres = amount
                 };
-                allocation.AssignTenant(tenantProvider.TenantId);
+                allocation.AssignTenant(RequireTenant());
                 allocation.StockPurchase = purchase;
                 dbContext.StockConsumptions.Add(allocation);
                 allocations.Add(allocation);
@@ -244,26 +360,26 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         var cost = decimal.Round(allocations.Sum(allocation => allocation.Litres *
             allocation.StockPurchase.PackagePrice / allocation.StockPurchase.PackageLitres), 2, MidpointRounding.AwayFromZero);
         return cost > MaxAmount
-            ? new(null, "Kullanılan malzemenin alış maliyeti kayıt sınırını aşıyor.")
+            ? new(null, BusinessExceptionMessages.UsagePurchaseLimitExceeded)
             : new(cost);
     }
 
-    private StockPurchase NewPurchase(Guid itemId, Guid supplierId, decimal litres, int count,
+    private StockPurchase NewPurchase(Guid itemId, Guid supplierId, string unit, decimal litres, int count,
         decimal price, bool openingBalance)
     {
         var purchase = new StockPurchase
         {
             Id = Guid.NewGuid(), StockItemId = itemId, SupplierId = supplierId, PackageLitres = litres,
-            PackageCount = count, PackagePrice = price, RemainingLitres = litres * count, OpeningBalance = openingBalance
+            Unit = unit, PackageCount = count, PackagePrice = price, RemainingLitres = litres * count, OpeningBalance = openingBalance
         };
-        purchase.AssignTenant(tenantProvider.TenantId);
+        purchase.AssignTenant(RequireTenant());
         return purchase;
     }
 
     public async Task<StockSaveResult> SaveItemAsync(Guid? id, StockItemInput input, CancellationToken ct)
     {
         var item = id.HasValue
-            ? await dbContext.StockItems.SingleOrDefaultAsync(item => item.Id == id, ct)
+            ? await GetAsync(item => item.Id == id, enableTracking: true, cancellationToken: ct)
             : new StockItem { Id = Guid.NewGuid() };
         if (item is null)
             return StockSaveResult.MissingItem;
@@ -271,7 +387,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         if (id.HasValue && input.Version != item.Version)
             return StockSaveResult.Conflict;
 
-        if (item.TracksPackages && (input.Unit != item.Unit || input.Quantity != item.Quantity))
+        if ((id.HasValue && input.Quantity.HasValue && input.Quantity != item.Quantity) ||
+            (!id.HasValue && input.Quantity.GetValueOrDefault() != 0) || item.TracksPackages && input.Unit != item.Unit)
             return StockSaveResult.PackageStock;
 
         if (id.HasValue && input.Unit != item.Unit && await dbContext.SubServices.AnyAsync(
@@ -281,7 +398,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         if (!await dbContext.StockCategories.AnyAsync(category => category.Id == input.CategoryId, ct))
             return StockSaveResult.MissingCategory;
 
-        if (!await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
+        if (input.SupplierId.HasValue && !await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
             return StockSaveResult.MissingSupplier;
 
         item.CategoryId = input.CategoryId;
@@ -289,15 +406,16 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentTenantProvid
         item.Code = input.Code;
         item.Brand = input.Brand;
         item.Unit = input.Unit!;
-        item.Quantity = input.Quantity!.Value;
-        item.SupplierId = input.SupplierId;
-        item.PurchaseUnitPrice = input.PurchaseUnitPrice;
+        if (!item.TracksPackages)
+        {
+            item.SupplierId = input.SupplierId ?? item.SupplierId;
+            item.PurchaseUnitPrice = input.PurchaseUnitPrice ?? item.PurchaseUnitPrice;
+        }
         item.IsSellable = input.IsSellable;
         item.SaleUnitPrice = input.IsSellable ? input.SaleUnitPrice : null;
         if (!id.HasValue)
         {
-            item.AssignTenant(tenantProvider.TenantId);
-            dbContext.StockItems.Add(item);
+            await AddAsync(item, ct);
         }
 
         try

@@ -1,9 +1,8 @@
-﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
-using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices;
-using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
+using Adoroid.CarService.Application.Features.MainServices.ExceptionMessages;
 using Poseidon.Core.Application.Wrappers;
 using Microsoft.Extensions.Logging;
 using Poseidon.Core.Application.Contracts;
@@ -13,7 +12,7 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
     public record DeleteMainServiceCommand(Guid Id) : IRequest<Response<Guid>>;
 
     public class DeleteMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
-        ILogger<DeleteMainServiceCommandHandler> logger, IStockRepository stock)
+        ILogger<DeleteMainServiceCommandHandler> logger)
         : IRequestHandler<DeleteMainServiceCommand, Response<Guid>>
     {
         public async Task<Response<Guid>> Handle(DeleteMainServiceCommand request, CancellationToken cancellationToken)
@@ -23,12 +22,15 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
             if (entity is null)
                 return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
+            if ((await unitOfWork.CashAccounts.GetCollectionAsync(request.Id, cancellationToken))?.Collected > 0)
+                return Response<Guid>.Fail(BusinessExceptionMessages.CollectedServiceCannotBeDeleted);
+
             entity.SoftDelete(Guid.Parse(currentUser.Id!));
 
             var subServices = await unitOfWork.SubServices.GetListByMainServiceIdAsync(request.Id, false, cancellationToken);
             foreach(var item in subServices)
             {
-                var error = await ServiceStockMaterial.RestoreAsync(item, stock, cancellationToken);
+                var error = await ServiceStockMaterial.RestoreAsync(item, unitOfWork.Stock, cancellationToken);
                 if (error is not null)
                     return Response<Guid>.Fail(error);
 

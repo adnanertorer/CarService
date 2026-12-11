@@ -1,4 +1,6 @@
-using Adoroid.CarService.Application.Features.Stock;
+using Adoroid.CarService.Application.Features.Stock.Abstracts;
+using Adoroid.CarService.Application.Features.Stock.Dtos;
+using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Domain.Entities;
 
 namespace Adoroid.CarService.Application.Features.SubServices;
@@ -15,22 +17,25 @@ internal static class ServiceStockMaterial
         var unit = isExisting ? service.StockUnit : item?.Unit;
         var price = isExisting ? service.StockSaleUnitPrice : item?.SaleUnitPrice;
         if (unit is null || price is null)
-            return "Satışa açık stok malzemesi bulunamadı.";
+            return BusinessExceptionMessages.NotSellable;
 
         var quantity = requestedQuantity ?? (isExisting ? service.StockQuantity : null);
         if (quantity is not decimal amount || amount <= 0 || amount > 999_999_999_999.999m ||
             decimal.Round(amount, 3) != amount || (unit is "adet" or "takım" && decimal.Truncate(amount) != amount))
-            return "Kullanılan malzeme için birime uygun, sıfırdan büyük bir miktar girin.";
+            return BusinessExceptionMessages.InvalidUsageQuantity;
 
         var rawTotal = price.Value * amount;
         if (rawTotal > MaxAmount)
-            return "Kullanılan malzemenin toplam tutarı kayıt sınırını aşıyor.";
+            return BusinessExceptionMessages.UsageTotalLimitExceeded;
 
         var preserveUntracked = isExisting && service.StockPurchaseCost is null &&
             (unit == "litre" || !deductExistingStock);
         decimal? purchaseUnitPrice = null;
         StockUsageResult usage;
-        if (unit == "litre")
+        var usesBatches = unit == "litre" || item?.TracksPackages == true ||
+            (isExisting && !preserveUntracked && service.StockPurchaseUnitPrice is null &&
+                await stock.IsBatchTrackedAsync(itemId, ct));
+        if (usesBatches)
         {
             if (!isExisting && service.StockPurchaseUnitPrice.HasValue)
             {
@@ -61,12 +66,12 @@ internal static class ServiceStockMaterial
 
                 purchaseUnitPrice = (isExisting ? service.StockPurchaseUnitPrice : null) ?? directUsage.PurchaseUnitPrice;
                 if (purchaseUnitPrice is null)
-                    return "Stok kartında birim alış fiyatını tanımlayın.";
+                    return BusinessExceptionMessages.UnitPurchasePriceRequired;
             }
 
             var purchaseCost = purchaseUnitPrice * amount;
             if (purchaseCost > MaxAmount)
-                return "Kullanılan malzemenin alış maliyeti kayıt sınırını aşıyor.";
+                return BusinessExceptionMessages.UsagePurchaseLimitExceeded;
 
             usage = new(purchaseCost is decimal cost ? decimal.Round(cost, 2, MidpointRounding.AwayFromZero) : null);
         }
@@ -78,7 +83,7 @@ internal static class ServiceStockMaterial
         {
             service.Material = string.IsNullOrWhiteSpace(item.Code) ? item.Name : $"{item.Name} · {item.Code}";
             service.MaterialBrand = item.Brand;
-            service.SupplierId = item.SupplierId;
+            service.SupplierId = usesBatches ? null : item.SupplierId;
         }
 
         service.StockItemId = itemId;

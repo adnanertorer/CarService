@@ -22,6 +22,12 @@ public class CashEntryConfiguration : IEntityTypeConfiguration<CashEntry>
         builder.ToTable(table => table.HasCheckConstraint("CK_CashEntries_Amount", "\"Amount\" > 0"));
         builder.Property(entry => entry.Amount).HasPrecision(18, 2);
         builder.Property(entry => entry.Description).HasMaxLength(500);
+        builder.HasOne(entry => entry.StockPurchase).WithMany()
+            .HasForeignKey(entry => new { entry.TenantId, entry.StockPurchaseId })
+            .HasPrincipalKey(purchase => new { purchase.TenantId, purchase.Id }).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne(entry => entry.MainService).WithMany()
+            .HasForeignKey(entry => entry.MainServiceId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(entry => entry.StockPurchaseId).IsUnique();
         builder.HasOne(entry => entry.CashAccount).WithMany(account => account.Entries)
             .HasForeignKey(entry => new { entry.TenantId, entry.CashAccountId })
             .HasPrincipalKey(account => new { account.TenantId, account.Id })

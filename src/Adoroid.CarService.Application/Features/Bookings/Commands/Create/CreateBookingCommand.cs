@@ -2,11 +2,10 @@
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Features.Bookings.Dtos;
-using Adoroid.CarService.Application.Features.Bookings.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Bookings.MapperExtensions;
 using Adoroid.CarService.Domain.Entities;
-using Poseidon.Core.Application.Wrappers;
 using Poseidon.Core.Application.Contracts;
+using Poseidon.Core.Application.Wrappers;
 
 namespace Adoroid.CarService.Application.Features.Bookings.Commands.Create;
 

@@ -1,16 +1,15 @@
 using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
-using Adoroid.CarService.Application.Features.Stock;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Poseidon.Core.Application.Contracts;
 using Poseidon.Core.Application.Wrappers;
 
-namespace Adoroid.CarService.Application.Features.SubServices.Commands.Update;
+namespace Adoroid.CarService.Application.Features.SubServices.Commands.DeductRecordedStock;
 
 public record DeductRecordedStockCommand(Guid Id) : IRequest<Response<Guid>>;
 
-public class DeductRecordedStockCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, IStockRepository stock)
+public class DeductRecordedStockCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser)
     : IRequestHandler<DeductRecordedStockCommand, Response<Guid>>
 {
     public async Task<Response<Guid>> Handle(DeductRecordedStockCommand request, CancellationToken ct)
@@ -24,16 +23,16 @@ public class DeductRecordedStockCommandHandler(IUnitOfWork unitOfWork, ICurrentU
             return Response<Guid>.Fail(BusinessExceptionMessages.MainServiceNotFound, statusCode: 404);
 
         if (mainService.ServiceStatus == (int)MainServiceStatusEnum.Cancelled)
-            return Response<Guid>.Fail("İptal edilmiş servis için stok düşülemez.");
+            return Response<Guid>.Fail(BusinessExceptionMessages.CancelledServiceStock);
 
         if (service.StockPurchaseCost.HasValue)
             return Response<Guid>.Success(service.Id);
 
         if (service.StockItemId is not Guid itemId || service.StockUnit is null or "litre" || service.StockQuantity is not > 0)
-            return Response<Guid>.Fail("Stoktan düşülebilecek kayıtlı malzeme bulunamadı.");
+            return Response<Guid>.Fail(BusinessExceptionMessages.NoRecordedStockUsage);
 
         var materialCost = service.MaterialCost;
-        var error = await ServiceStockMaterial.ApplyAsync(service, itemId, service.StockQuantity, stock, ct,
+        var error = await ServiceStockMaterial.ApplyAsync(service, itemId, service.StockQuantity, unitOfWork.Stock, ct,
             deductExistingStock: true);
         if (error is not null)
             return Response<Guid>.Fail(error);
