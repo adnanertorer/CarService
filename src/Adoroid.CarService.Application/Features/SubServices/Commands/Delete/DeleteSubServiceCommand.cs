@@ -21,6 +21,12 @@ public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (entity is null)
             return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
+        var service = await unitOfWork.MainServices.GetByIdAsync(entity.MainServiceId, false, cancellationToken);
+        if (service is null)
+            return Response<Guid>.Fail(BusinessExceptionMessages.MainServiceNotFound);
+        if (service.Invoice is not null)
+            return Response<Guid>.Fail(BusinessExceptionMessages.InvoicedServiceCannotChange);
+
         if ((await unitOfWork.CashAccounts.GetCollectionAsync(entity.MainServiceId, cancellationToken))?.Collected > 0)
             return Response<Guid>.Fail(BusinessExceptionMessages.CollectedServiceItemCannotBeDeleted);
 
@@ -28,7 +34,9 @@ public class DeleteSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (error is not null)
             return Response<Guid>.Fail(error);
 
-        entity.SoftDelete(Guid.Parse(currentUser.Id!));
+        var userId = Guid.Parse(currentUser.Id!);
+        entity.SoftDelete(userId);
+        service.MarkAsUpdated(userId);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

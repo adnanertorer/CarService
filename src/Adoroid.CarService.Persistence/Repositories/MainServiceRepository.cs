@@ -12,6 +12,23 @@ public class MainServiceRepository(CarServiceDbContext dbContext, ICurrentUserPr
     TenantRepositoryBase<MainService, Guid, CarServiceDbContext, Guid>
         (dbContext, currentUserProvider, currentTenantProvider, dbContext.UsesSaveChangesAudit), IMainServiceRepository
 {
+    public Task<InvoiceParty?> GetInvoiceSellerAsync(Guid tenantId, CancellationToken cancellationToken) =>
+        dbContext.Companies.AsNoTracking().Where(company => company.Id == tenantId)
+            .Select(company => new InvoiceParty(company.CompanyName, company.CompanyAddress,
+                company.District == null ? null : company.District.Name, company.City == null ? null : company.City.Name,
+                company.TaxOffice, company.TaxNumber, company.CompanyPhone, company.CompanyEmail))
+            .SingleOrDefaultAsync(cancellationToken);
+
+    public Task<InvoiceParty?> GetInvoiceBuyerAsync(Guid accountOwnerId, bool isCustomer, CancellationToken cancellationToken) =>
+        isCustomer
+            ? dbContext.Customers.AsNoTracking().Where(customer => customer.Id == accountOwnerId)
+                .Select(customer => new InvoiceParty(customer.Name + " " + customer.Surname, customer.Address,
+                    customer.District.Name, customer.City.Name, customer.TaxOffice, customer.TaxNumber, customer.Phone, customer.Email))
+                .SingleOrDefaultAsync(cancellationToken)
+            : dbContext.MobileUsers.AsNoTracking().Where(user => user.Id == accountOwnerId)
+                .Select(user => new InvoiceParty(user.Name + " " + user.Surname, user.Address, user.District.Name,
+                    user.City.Name, null, null, user.PhoneNumber, user.Email)).SingleOrDefaultAsync(cancellationToken);
+
     public IQueryable<MainService> GetWithVehicle(bool asNoTracking = true)
     {
         var query = Query()

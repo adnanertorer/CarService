@@ -106,7 +106,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => entry.CashAccount.Name).FirstOrDefault(),
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
                     ?? (!purchase.OpeningBalance && purchase.PackagePrice == 0 ? 0m : null),
-                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount))).ToListAsync(ct);
+                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount),
+                purchase.SaleUnitPrice)).ToListAsync(ct);
 
     public async Task<string?> ReceivePackagesAsync(Guid stockItemId, StockPurchaseInput input, CancellationToken ct)
     {
@@ -121,6 +122,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             return existing.StockItemId == stockItemId && existing.SupplierId == input.SupplierId &&
                 existing.PackageLitres == input.PackageLitres && existing.PackageCount == input.PackageCount &&
                 existing.PackagePrice == input.PackagePrice && existing.SupplierInvoiceNumber == input.SupplierInvoiceNumber &&
+                existing.SaleUnitPrice == input.SaleUnitPrice &&
                 existing.VatRate == input.VatRate && existing.VatIncluded == input.VatIncluded && existing.VatAmount == vatAmount &&
                 (!input.InvoiceDate.HasValue || existing.InvoiceDate == input.InvoiceDate) && (paid == 0 ||
                     payment?.CashAccountId == input.CashAccountId) ? null : BusinessExceptionMessages.PurchaseRequestConflict;
@@ -129,6 +131,11 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         var item = await GetAsync(item => item.Id == stockItemId, enableTracking: true, cancellationToken: ct);
         if (item is null)
             return BusinessExceptionMessages.ItemNotFound;
+
+        if (item.IsSellable && !input.SaleUnitPrice.HasValue)
+            return BusinessExceptionMessages.SalePriceRequired;
+        if (!item.IsSellable && input.SaleUnitPrice.HasValue)
+            return BusinessExceptionMessages.SalePriceNotAllowed;
 
         if ((item.Unit is "adet" or "takım" && decimal.Truncate(input.PackageLitres) != input.PackageLitres) ||
             (item.Unit != "litre" && input.PackageCount != 1))
@@ -150,8 +157,12 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
 
         if (!item.TracksPackages && item.Quantity > 0)
         {
-            if (item.PurchaseUnitPrice is not decimal price || item.SupplierId is not Guid supplier)
+            if ((input.OpeningStockUnitPrice ?? item.PurchaseUnitPrice) is not decimal price ||
+                (input.OpeningStockSupplierId ?? item.SupplierId) is not Guid supplier)
                 return BusinessExceptionMessages.LegacyValuationRequired;
+
+            if (supplier != input.SupplierId && !await dbContext.Suppliers.AnyAsync(entry => entry.Id == supplier, ct))
+                return BusinessExceptionMessages.SupplierNotFound;
 
             var value = price * item.Quantity;
             if (value > MaxAmount)
@@ -188,6 +199,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         receipt.SupplierInvoiceNumber = input.SupplierInvoiceNumber;
         receipt.InvoiceSupplierName = supplierRecord.Name;
         receipt.InvoiceItemName = item.Name;
+        receipt.SaleUnitPrice = input.SaleUnitPrice;
         receipt.VatRate = input.VatRate;
         receipt.VatIncluded = input.VatIncluded;
         receipt.VatAmount = vatAmount;
@@ -206,6 +218,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         item.Quantity += received;
         item.TracksPackages = true;
         item.SupplierId = input.SupplierId;
+        if (input.SaleUnitPrice.HasValue)
+            item.SaleUnitPrice = input.SaleUnitPrice;
         try
         {
             await dbContext.SaveChangesAsync(ct);
@@ -226,12 +240,27 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
     {
         var purchase = await dbContext.StockPurchases.AsNoTracking()
             .SingleOrDefaultAsync(item => item.Id == purchaseId && !item.OpeningBalance, ct);
-        return purchase is null ? null : new StockPurchaseInvoiceDto(purchase.Id, $"MAL-{purchase.Id:N}",
+        if (purchase is null)
+            return null;
+
+        var supplier = await dbContext.Suppliers.AsNoTracking().Where(item => item.Id == purchase.SupplierId)
+            .Select(item => new StockPurchaseInvoicePartyDto(item.Name, item.Address,
+                item.District == null ? null : item.District.Name, item.City == null ? null : item.City.Name,
+                item.TaxOffice, item.TaxNumber, item.PhoneNumber, item.Email)).SingleOrDefaultAsync(ct);
+        var buyer = await dbContext.Companies.AsNoTracking().Where(company => company.Id == purchase.TenantId)
+            .Select(company => new StockPurchaseInvoicePartyDto(company.CompanyName, company.CompanyAddress,
+                company.District == null ? null : company.District.Name, company.City == null ? null : company.City.Name,
+                company.TaxOffice, company.TaxNumber, company.CompanyPhone, company.CompanyEmail)).SingleOrDefaultAsync(ct);
+        var supplierName = purchase.InvoiceSupplierName ?? supplier?.Name ?? "";
+        if (supplier is not null)
+            supplier = supplier with { Name = supplierName };
+
+        return new StockPurchaseInvoiceDto(purchase.Id, $"MAL-{purchase.Id:N}",
             purchase.InvoiceDate ?? ReportingPeriod.BusinessDate(purchase.CreatedAt), purchase.SupplierInvoiceNumber,
-            purchase.InvoiceSupplierName ?? "", purchase.InvoiceItemName ?? "", purchase.Unit,
+            supplierName, purchase.InvoiceItemName ?? "", purchase.Unit,
             purchase.PackageLitres, purchase.PackageCount, purchase.PackagePrice,
             purchase.PackageLitres * purchase.PackageCount, purchase.TotalAmount, purchase.NetAmount,
-            purchase.VatAmount, purchase.VatRate, purchase.VatIncluded);
+            purchase.VatAmount, purchase.VatRate, purchase.VatIncluded, supplier, buyer);
     }
 
     public async Task<string?> PostHistoricalPurchasePaymentAsync(Guid purchaseId, HistoricalPurchasePaymentInput input, CancellationToken ct)
@@ -472,7 +501,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             return StockSaveResult.Conflict;
 
         if ((id.HasValue && input.Quantity.HasValue && input.Quantity != item.Quantity) ||
-            (!id.HasValue && input.Quantity.GetValueOrDefault() != 0) || item.TracksPackages && input.Unit != item.Unit)
+            (!id.HasValue && input.Quantity.GetValueOrDefault() != 0) ||
+            ((item.TracksPackages || item.Quantity > 0) && input.Unit != item.Unit))
             return StockSaveResult.PackageStock;
 
         if (id.HasValue && input.Unit != item.Unit && await dbContext.SubServices.AnyAsync(
@@ -482,21 +512,17 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         if (!await dbContext.StockCategories.AnyAsync(category => category.Id == input.CategoryId, ct))
             return StockSaveResult.MissingCategory;
 
-        if (input.SupplierId.HasValue && !await dbContext.Suppliers.AnyAsync(supplier => supplier.Id == input.SupplierId, ct))
-            return StockSaveResult.MissingSupplier;
-
         item.CategoryId = input.CategoryId;
         item.Name = input.Name!;
         item.Code = input.Code;
         item.Brand = input.Brand;
-        item.Unit = input.Unit!;
-        if (!item.TracksPackages)
+        if (item.Unit != input.Unit)
         {
-            item.SupplierId = input.SupplierId ?? item.SupplierId;
-            item.PurchaseUnitPrice = input.PurchaseUnitPrice ?? item.PurchaseUnitPrice;
+            item.Unit = input.Unit!;
+            item.SaleUnitPrice = null;
+            item.PurchaseUnitPrice = null;
         }
         item.IsSellable = input.IsSellable;
-        item.SaleUnitPrice = input.IsSellable ? input.SaleUnitPrice : null;
         if (!id.HasValue)
         {
             await AddAsync(item, ct);

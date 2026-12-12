@@ -13,6 +13,7 @@ public class StockPurchaseConfiguration : IEntityTypeConfiguration<StockPurchase
         builder.Property(purchase => purchase.PackageLitres).HasPrecision(15, 3);
         builder.Property(purchase => purchase.Unit).HasMaxLength(12).HasDefaultValue("litre");
         builder.Property(purchase => purchase.PackagePrice).HasPrecision(21, 5);
+        builder.Property(purchase => purchase.SaleUnitPrice).HasPrecision(18, 2);
         builder.Property(purchase => purchase.RemainingLitres).HasPrecision(15, 3);
         builder.Property(purchase => purchase.SupplierInvoiceNumber).HasMaxLength(100);
         builder.Property(purchase => purchase.VatAmount).HasPrecision(18, 2);

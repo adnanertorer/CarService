@@ -22,6 +22,9 @@ namespace Adoroid.CarService.Application.Features.MainServices.Commands.Delete
             if (entity is null)
                 return Response<Guid>.Fail(BusinessExceptionMessages.NotFound);
 
+            if (entity.Invoice is not null)
+                return Response<Guid>.Fail(BusinessExceptionMessages.InvoicedServiceCannotBeDeleted);
+
             if ((await unitOfWork.CashAccounts.GetCollectionAsync(request.Id, cancellationToken))?.Collected > 0)
                 return Response<Guid>.Fail(BusinessExceptionMessages.CollectedServiceCannotBeDeleted);
 

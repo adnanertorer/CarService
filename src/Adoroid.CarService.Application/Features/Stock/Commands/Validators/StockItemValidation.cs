@@ -16,9 +16,6 @@ internal sealed class StockItemValidation : AbstractValidator<StockItemInput>
         RuleFor(input => input).Must(input => input.CategoryId != Guid.Empty && Units.Contains(input.Unit) &&
                 (!requireVersion || input.Version.HasValue))
             .WithMessage(BusinessExceptionMessages.InvalidItemSelection);
-        RuleFor(input => input).Must(input => (input.PurchaseUnitPrice is null || IsValidPrice(input.PurchaseUnitPrice)) &&
-                (!input.IsSellable || IsValidPrice(input.SaleUnitPrice)))
-            .WithMessage(BusinessExceptionMessages.InvalidUnitPrice);
     }
 
     internal static bool IsValidPrice(decimal? value) =>

@@ -31,6 +31,9 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
+        if (mainServiceEntity.Invoice is not null)
+            return Response<SubServiceDto>.Fail(BusinessExceptionMessages.InvoicedServiceCannotChange);
+
         if (mainServiceEntity.ServiceStatus == (int)MainServiceStatusEnum.Done &&
             (await unitOfWork.CashAccounts.GetCollectionAsync(mainServiceEntity.Id, cancellationToken))?.Collected > 0)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotChange);
@@ -53,7 +56,6 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             companyRepresentativeName = $"{company.AuthorizedName} {company.AuthorizedSurname}".Trim();
         }
 
-        var hadStockUsage = entity.StockPurchaseCost.HasValue;
         var stockItemId = request.StockItemId ?? entity.StockItemId;
         if (stockItemId is Guid selectedItem && selectedItem != Guid.Empty)
         {
@@ -91,8 +93,7 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         entity.OperationDate = request.OperationDate;
 
         entity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
-        if (hadStockUsage || entity.StockPurchaseCost.HasValue)
-            mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
+        mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

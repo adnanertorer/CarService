@@ -690,6 +690,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");
 
+                    b.Property<string>("Invoice")
+                        .HasColumnType("jsonb");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -732,8 +735,7 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
 
                     b.HasIndex("TenantId");
 
-                    b.HasIndex("VehicleId", "TenantId")
-                        .IsUnique();
+                    b.HasIndex("VehicleId", "TenantId");
 
                     b.ToTable("MainServices");
                 });
@@ -1125,6 +1127,10 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasPrecision(15, 3)
                         .HasColumnType("numeric(15,3)");
 
+                    b.Property<decimal?>("SaleUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<Guid>("StockItemId")
                         .HasColumnType("uuid");
 
@@ -1171,7 +1177,7 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         {
                             t.HasCheckConstraint("CK_StockPurchases_Amounts", "\"PackageLitres\" > 0 AND \"PackageCount\" > 0 AND \"PackagePrice\" >= 0 AND \"RemainingLitres\" >= 0 AND \"RemainingLitres\" <= \"PackageLitres\" * \"PackageCount\"");
 
-                            t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * \"PackageCount\")");
+                            t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\r\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\r\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * \"PackageCount\")");
                         });
                 });
 

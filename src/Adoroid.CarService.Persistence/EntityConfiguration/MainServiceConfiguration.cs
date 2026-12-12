@@ -1,6 +1,7 @@
 ﻿using Adoroid.CarService.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using System.Text.Json;
 
 namespace Adoroid.CarService.Persistence.EntityConfiguration;
 
@@ -16,6 +17,9 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
         builder.Property(b => b.Description).HasMaxLength(250);
         builder.Property(b => b.MaterialCost).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(b => b.Cost).IsRequired().HasPrecision(18, 2);
+        builder.Property(b => b.Invoice).HasColumnType("jsonb").HasConversion(
+            invoice => JsonSerializer.Serialize(invoice, (JsonSerializerOptions?)null),
+            json => JsonSerializer.Deserialize<ServiceInvoice>(json, (JsonSerializerOptions?)null));
         builder.Property(b => b.Kilometers).HasPrecision(18, 2);
 
         builder.Property(i => i.TenantId).IsRequired();
@@ -35,7 +39,6 @@ public class MainServiceConfiguration : IEntityTypeConfiguration<MainService>
             .HasForeignKey(b => b.TenantId)
             .OnDelete(DeleteBehavior.NoAction);
 
-        builder.HasIndex(i => new { i.VehicleId, i.TenantId })
-          .IsUnique();
+        builder.HasIndex(i => new { i.VehicleId, i.TenantId });
     }
 }

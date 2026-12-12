@@ -28,6 +28,9 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (mainServiceEntity == null)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
+        if (mainServiceEntity.Invoice is not null)
+            return Response<SubServiceDto>.Fail(BusinessExceptionMessages.InvoicedServiceCannotChange);
+
         if (mainServiceEntity.ServiceStatus == (int)MainServiceStatusEnum.Done &&
             (await unitOfWork.CashAccounts.GetCollectionAsync(mainServiceEntity.Id, cancellationToken))?.Collected > 0)
             return Response<SubServiceDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotChange);
@@ -73,8 +76,7 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
                 return Response<SubServiceDto>.Fail(error);
         }
 
-        if (entity.StockPurchaseCost.HasValue)
-            mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
+        mainServiceEntity.MarkAsUpdated(Guid.Parse(currentUser.Id!));
 
         var result = await unitOfWork.SubServices.AddAsync(entity, cancellationToken);
 

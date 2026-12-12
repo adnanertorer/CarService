@@ -16,6 +16,74 @@ namespace Adoroid.CarService.Application.Tests.AccountTransactionTests;
 
 public class HistoricalCashPostingTests
 {
+    [Fact]
+    public async Task SellableItemReceivesStockAndPriceOnlyFromPurchases()
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var category = new StockCategory { Id = Guid.NewGuid(), Name = "Filtre", NormalizedName = "FİLTRE" };
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Tedarikçi", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        category.AssignTenant(tenantId);
+        supplier.AssignTenant(tenantId);
+        db.AddRange(category, supplier);
+        await db.SaveChangesAsync();
+        var repository = new StockRepository(db, user, user);
+        var card = new StockItemInput(category.Id, "Yağ filtresi", null, null, "adet", null, null, IsSellable: true);
+
+        Assert.Equal(StockSaveResult.PackageStock, await repository.SaveItemAsync(null, card with { Quantity = 1 }, default));
+        Assert.Equal(StockSaveResult.Saved, await repository.SaveItemAsync(null, card, default));
+        var item = await db.StockItems.SingleAsync();
+        Assert.True(item.IsSellable);
+        Assert.Equal(0, item.Quantity);
+        Assert.Null(item.SaleUnitPrice);
+        Assert.Null(await repository.GetSellableItemAsync(item.Id, default));
+
+        var firstPurchase = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 4, 1, 0, Guid.Empty, null, SaleUnitPrice: 25m);
+        Assert.NotNull(await repository.ReceivePackagesAsync(item.Id, firstPurchase with { SaleUnitPrice = null }, default));
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id, firstPurchase, default));
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id,
+            firstPurchase with { RequestId = Guid.NewGuid(), PackageLitres = 2, SaleUnitPrice = 30m }, default));
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id, firstPurchase, default));
+        Assert.NotNull(await repository.ReceivePackagesAsync(item.Id, firstPurchase with { SaleUnitPrice = 26m }, default));
+
+        Assert.Equal(6, item.Quantity);
+        Assert.Equal(30, (await repository.GetSellableItemAsync(item.Id, default))?.SaleUnitPrice);
+        Assert.Equal(25m, await db.StockPurchases.Where(entry => entry.Id == firstPurchase.RequestId).Select(entry => entry.SaleUnitPrice).SingleAsync());
+        Assert.Equal(StockSaveResult.Saved, await repository.SaveItemAsync(item.Id, card with { Version = item.Version, IsSellable = false }, default));
+        Assert.Equal(6, item.Quantity);
+        Assert.Equal(30, item.SaleUnitPrice);
+        Assert.Null(await repository.GetSellableItemAsync(item.Id, default));
+    }
+
+    [Fact]
+    public async Task FirstPurchaseTransfersExistingStockWithItsOwnOpeningValuation()
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var item = new StockItem { Id = Guid.NewGuid(), Name = "Filtre", Unit = "adet", Quantity = 3 };
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Yeni", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        var openingSupplier = new Supplier { Id = Guid.NewGuid(), Name = "Eski", ContactName = "Yetkili", PhoneNumber = "5550000001" };
+        item.AssignTenant(tenantId);
+        supplier.AssignTenant(tenantId);
+        openingSupplier.AssignTenant(tenantId);
+        db.AddRange(item, supplier, openingSupplier);
+        await db.SaveChangesAsync();
+        var repository = new StockRepository(db, user, user);
+        var input = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 2, 1, 0, Guid.Empty, null,
+            OpeningStockSupplierId: openingSupplier.Id, OpeningStockUnitPrice: 10m);
+
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id, input, default));
+        Assert.Equal(5, item.Quantity);
+        var opening = await db.StockPurchases.SingleAsync(purchase => purchase.OpeningBalance);
+        Assert.Equal(openingSupplier.Id, opening.SupplierId);
+        Assert.Equal(3m, opening.RemainingLitres);
+        Assert.Equal(30m, opening.PackagePrice);
+    }
+
     [Theory]
     [InlineData(20, true, 6000, 10000, 2000, 12000)]
     [InlineData(20, false, 6000, 12000, 2400, 14400)]

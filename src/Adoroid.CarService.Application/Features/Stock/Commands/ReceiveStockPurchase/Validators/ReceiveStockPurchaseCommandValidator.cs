@@ -16,6 +16,10 @@ public sealed class ReceiveStockPurchaseCommandValidator : AbstractValidator<Rec
                 StockItemValidation.IsValidPrice(input.PackagePrice) && (input.Description?.Trim().Length ?? 0) <= 250)
             .WithMessage(BusinessExceptionMessages.InvalidPurchaseDetails);
         RuleFor(request => request.Input).Must(input =>
+                (!input.SaleUnitPrice.HasValue || StockItemValidation.IsValidPrice(input.SaleUnitPrice)) &&
+                (!input.OpeningStockUnitPrice.HasValue || StockItemValidation.IsValidPrice(input.OpeningStockUnitPrice)))
+            .WithMessage(BusinessExceptionMessages.InvalidUnitPrice);
+        RuleFor(request => request.Input).Must(input =>
                 (!input.InvoiceDate.HasValue || ReportingPeriod.IsValidPastDate(input.InvoiceDate.Value)) &&
                 (input.SupplierInvoiceNumber?.Trim().Length ?? 0) <= 100)
             .WithMessage(BusinessExceptionMessages.InvalidInvoice);

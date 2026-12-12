@@ -7,6 +7,8 @@ using Adoroid.CarService.Application.Features.MainServices.Commands.Update;
 using Adoroid.CarService.Application.Features.MainServices.Dtos;
 using Adoroid.CarService.Application.Features.MainServices.Queries.GetById;
 using Adoroid.CarService.Application.Features.MainServices.Queries.GetList;
+using Adoroid.CarService.Application.Features.MainServices.Queries.GetServiceInvoice;
+using Adoroid.CarService.Application.Features.MainServices.Queries.GetServiceInvoiceItems;
 using Adoroid.CarService.Application.Features.SubServices.Queries.GetSubTotals;
 using Poseidon.Core.Application.Requests;
 using Poseidon.Core.Application.Contracts;
@@ -23,6 +25,10 @@ public static class MainServiceEnpointsMap
     {
         builder.MapPoseidonCommand<CreateMainServiceCommand, MainServiceDto>(apiPath).RequireAuthorization();
         builder.MapPoseidonCommand<UpdateMainServiceCommand, MainServiceDto>(apiPath, "PUT").RequireAuthorization();
+        builder.MapGet(apiPath + "/{id:guid}/invoice", (Guid id, IMediator mediator, CancellationToken cancellationToken) =>
+            mediator.SendForDataAsync(new GetServiceInvoiceQuery(id), cancellationToken)).RequireAuthorization();
+        builder.MapGet(apiPath + "/{id:guid}/invoice-items", (Guid id, IMediator mediator, CancellationToken cancellationToken) =>
+            mediator.SendForDataAsync(new GetServiceInvoiceItemsQuery(id), cancellationToken)).RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>
         {

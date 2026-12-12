@@ -41,6 +41,9 @@ public class AdjustmentAccountTransactionCommandHandler(IUnitOfWork unitOfWork,
         if (mainService is null)
             return Response<AccountTransactionDto>.Fail(BusinessExceptionMessages.MainServiceNotFound);
 
+        if (mainService.Invoice is not null)
+            return Response<AccountTransactionDto>.Fail(BusinessExceptionMessages.InvoicedServiceCannotBeAdjusted);
+
         mainService.ServiceStatus = (int)MainServiceStatusEnum.Cancelled;
 
         var oldDebt = entity.Debt;

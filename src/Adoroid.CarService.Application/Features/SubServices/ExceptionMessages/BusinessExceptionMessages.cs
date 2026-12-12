@@ -3,6 +3,7 @@
 public class BusinessExceptionMessages
 {
     public const string CollectedServiceCannotChange = "Tahsilatı bulunan servisin işlemleri değiştirilemez.";
+    public const string InvoicedServiceCannotChange = "Faturası oluşturulmuş servisin işlemleri değiştirilemez.";
     public const string CollectedServiceItemCannotBeDeleted = "Tahsilatı bulunan servisin işlemleri silinemez.";
     public const string CompanyNotFound = "Şirket kaydı bulunamadı.";
     public const string NotSellable = "Satışa açık stok malzemesi bulunamadı.";

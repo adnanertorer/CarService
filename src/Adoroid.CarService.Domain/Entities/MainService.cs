@@ -13,6 +13,7 @@ public class MainService : TenantEntity<Guid, Guid>
     public string? Description { get; set; }
     public decimal? MaterialCost { get; set; }
     public decimal Cost { get; set; }
+    public ServiceInvoice? Invoice { get; set; }
     public int ServiceStatus { get; set; }
     public decimal? Kilometers { get; set; }
     public uint Version { get; set; }

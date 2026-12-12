@@ -2,6 +2,7 @@ using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
+using Adoroid.CarService.Application.Common.Reporting;
 using Adoroid.CarService.Application.Features.MainServices.Dtos;
 using Adoroid.CarService.Application.Features.MainServices.ExceptionMessages;
 using Adoroid.CarService.Application.Features.MainServices.MapperExtensions;
@@ -12,7 +13,8 @@ using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.MainServices.Commands.Update;
 
-public record UpdateMainServiceCommand(Guid Id, Guid VehicleId, decimal Kilometer, DateTime ServiceDate, string? Description, int MainServiceStatus)
+public record UpdateMainServiceCommand(Guid Id, Guid VehicleId, decimal Kilometer, DateTime ServiceDate, string? Description, int MainServiceStatus,
+    ServiceInvoiceInput? Invoice = null)
     : IRequest<Response<MainServiceDto>>;
 
 public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser, ILogger<UpdateMainServiceCommandHandler> logger)
@@ -28,6 +30,20 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.NotFound);
 
         var wasDone = entity.ServiceStatus == (int)MainServiceStatusEnum.Done;
+        var completing = request.MainServiceStatus == (int)MainServiceStatusEnum.Done;
+        var requestedDay = MainServiceCalendar.GetDay(request.ServiceDate);
+        var oldDay = MainServiceCalendar.GetDay(entity.ServiceDate);
+        if (entity.Invoice is not null && (!completing || request.VehicleId != entity.VehicleId || requestedDay != oldDay))
+            return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoicedServiceCannotChange);
+
+        if (request.Invoice is not null && wasDone && entity.Invoice is not null)
+            return request.Invoice.Matches(entity.Invoice)
+                ? Response<MainServiceDto>.Success(entity.FromEntity())
+                : Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoiceAlreadyIssued);
+
+        if (request.Invoice is not null && (!completing || wasDone || request.VehicleId != entity.VehicleId))
+            return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoiceRequiresCompletion);
+
         if (wasDone && request.MainServiceStatus != (int)MainServiceStatusEnum.Done &&
             (await unitOfWork.CashAccounts.GetCollectionAsync(request.Id, cancellationToken))?.Collected > 0)
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.CollectedServiceCannotBeReopened);
@@ -35,8 +51,6 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
         var oldKm = entity.Kilometers;
         var oldServiceDate = entity.ServiceDate;
 
-        var requestedDay = MainServiceCalendar.GetDay(request.ServiceDate);
-        var oldDay = MainServiceCalendar.GetDay(oldServiceDate);
         if (requestedDay < oldDay)
             return Response<MainServiceDto>.Fail(BusinessExceptionMessages.NewServiceDateBeforeOld);
 
@@ -49,11 +63,8 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
 
         entity.MarkAsUpdated(userId);
 
-        if(!wasDone && request.MainServiceStatus == (int)MainServiceStatusEnum.Done)
+        if (!wasDone && completing)
         {
-            entity.Cost = await unitOfWork.SubServices.GetTotalPrice(request.Id, cancellationToken);
-            entity.MaterialCost = await unitOfWork.SubServices.GetTotalMaterialCost(request.Id, cancellationToken);
-
             if (entity.Vehicle is null)
                 return Response<MainServiceDto>.Fail(BusinessExceptionMessages.VehicleNotFound);
 
@@ -73,7 +84,39 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
                 temporaryUser = true;
             }
 
-            balance = await unitOfWork.AccountTransactions.GetBalanceAsync(vehicleUserId!.Value, cancellationToken);
+            if (request.Invoice is { } invoiceInput)
+            {
+                var seller = await unitOfWork.MainServices.GetInvoiceSellerAsync(entity.TenantId, cancellationToken);
+                var buyer = await unitOfWork.MainServices.GetInvoiceBuyerAsync(vehicleUserId.Value, temporaryUser, cancellationToken);
+                if (seller is null || buyer is null)
+                    return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoicePartiesMissing);
+
+                var items = (await unitOfWork.SubServices.GetListByMainServiceIdAsync(entity.Id, true, cancellationToken)).ToList();
+                if (items.Count == 0 || items.Any(item => item.Cost < (item.Discount ?? 0)))
+                    return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoiceLinesInvalid);
+
+                var rates = invoiceInput.Lines?.ToDictionary(line => line.ServiceItemId, line => line.VatRate);
+                if (rates is not null && (rates.Count != items.Count || items.Any(item => !rates.ContainsKey(item.Id))))
+                    return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoiceItemsChanged);
+
+                var lines = items.OrderBy(item => item.OperationDate).ThenBy(item => item.Id)
+                    .Select(item => ServiceInvoiceLine.FromPrice(item.Id, item.Operation, item.Cost - (item.Discount ?? 0),
+                        rates is null ? invoiceInput.VatRate!.Value : rates[item.Id], invoiceInput.VatIncluded!.Value)).ToList();
+                entity.Invoice = new ServiceInvoice(ReportingPeriod.BusinessDate(DateTimeOffset.UtcNow), entity.Vehicle.Plate,
+                    seller, buyer, invoiceInput.VatRate, invoiceInput.VatIncluded!.Value, lines);
+                if (entity.Invoice.Total > 9_999_999_999_999_999.99m)
+                    return Response<MainServiceDto>.Fail(BusinessExceptionMessages.InvoiceTotalLimitExceeded);
+
+                entity.Cost = entity.Invoice.Total;
+                entity.MaterialCost = items.Sum(item => item.MaterialCost ?? 0);
+            }
+            else
+            {
+                entity.Cost = await unitOfWork.SubServices.GetTotalPrice(request.Id, cancellationToken);
+                entity.MaterialCost = await unitOfWork.SubServices.GetTotalMaterialCost(request.Id, cancellationToken);
+            }
+
+            balance = await unitOfWork.AccountTransactions.GetBalanceAsync(vehicleUserId.Value, cancellationToken);
 
             var accountTransaction = new AccountingTransaction();
             accountTransaction.Balance = balance + entity.Cost;
@@ -99,7 +142,7 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
             logger.LogInformation("Accounting transaction created for main service completion. MainServiceId: {MainServiceId}, AccountOwnerId: {AccountOwnerId}, Amount: {Amount}", request.Id, vehicleUserId, entity.Cost);
         }
 
-        await unitOfWork.BeginTransactionAsync(cancellationToken); ;
+        await unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try
         {

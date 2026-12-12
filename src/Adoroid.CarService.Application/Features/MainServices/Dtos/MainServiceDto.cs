@@ -10,6 +10,7 @@ public class MainServiceDto
     public string? Description { get; set; }
     public decimal? MaterialCost { get; set; }
     public decimal Cost { get; set; }
+    public bool HasInvoice { get; set; }
     public MainServiceStatusEnum MainServiceStatus { get; set; }
     public decimal? Kilometer { get; set; }
 

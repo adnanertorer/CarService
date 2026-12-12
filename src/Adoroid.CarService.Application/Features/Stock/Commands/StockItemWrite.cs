@@ -21,7 +21,6 @@ internal static class StockItemWrite
             StockSaveResult.Saved => Response<Guid>.Success(id.GetValueOrDefault()),
             StockSaveResult.MissingItem => Response<Guid>.Fail(BusinessExceptionMessages.ItemNotFound, statusCode: 404),
             StockSaveResult.MissingCategory => Response<Guid>.Fail(BusinessExceptionMessages.CategoryNotFound),
-            StockSaveResult.MissingSupplier => Response<Guid>.Fail(BusinessExceptionMessages.SupplierNotFound),
             StockSaveResult.PackageStock => Response<Guid>.Fail(BusinessExceptionMessages.QuantityManagedByPurchases),
             StockSaveResult.UnitInUse => Response<Guid>.Fail(BusinessExceptionMessages.UnitInUse),
             _ => Response<Guid>.Fail(BusinessExceptionMessages.ItemChanged, statusCode: 409)

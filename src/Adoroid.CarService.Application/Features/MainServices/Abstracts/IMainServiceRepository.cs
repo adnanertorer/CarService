@@ -10,4 +10,6 @@ public interface IMainServiceRepository : ITenantRepository<MainService, Guid, G
     Task<MainService?> GetByIdWithVehiclesAsync(Guid id, bool asNoTracking = true, CancellationToken cancellationToken = default);
     IQueryable<MainService> GetByVehicleIdWithUser(Guid vehicleId, Guid userId, bool asNoTracking = true);
     IQueryable<MainService> GetWithVehicle(bool asNoTracking = true);
+    Task<InvoiceParty?> GetInvoiceSellerAsync(Guid tenantId, CancellationToken cancellationToken);
+    Task<InvoiceParty?> GetInvoiceBuyerAsync(Guid accountOwnerId, bool isCustomer, CancellationToken cancellationToken);
 }

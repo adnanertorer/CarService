@@ -24,7 +24,9 @@ public static class BusinessExceptionMessages
     public const string PaymentAccountRequired = "Ödemenin yapıldığı kasayı seçin.";
     public const string SupplierNotFound = "Tedarikçi bulunamadı.";
     public const string StockLimitExceeded = "Toplam stok miktarı kayıt sınırını aşıyor.";
-    public const string LegacyValuationRequired = "Mevcut stok bakiyesini taşımak için stok kartına tedarikçi ve birim alış fiyatı girin.";
+    public const string LegacyValuationRequired = "Mevcut stok bakiyesini taşımak için alım ekranında açılış tedarikçisini ve birim alış fiyatını girin.";
+    public const string SalePriceRequired = "Satış yapılabilir malzemeler için birim satış fiyatı girin.";
+    public const string SalePriceNotAllowed = "Birim satış fiyatı yalnızca satış yapılabilir malzemelere girilebilir.";
     public const string LegacyValuationLimitExceeded = "Mevcut stok bakiyesinin alış tutarı kayıt sınırını aşıyor.";
     public const string UsagePurchaseLimitExceeded = "Kullanılan malzemenin alış maliyeti kayıt sınırını aşıyor.";
     public const string StockChanged = "Stok başka bir işlemde değişti. Listeyi yenileyip tekrar deneyin.";
