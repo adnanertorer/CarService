@@ -39,7 +39,11 @@ public class ServiceInvoiceCompletionTests
             .ReturnsAsync(new InvoiceParty("Servis", null, null, null, null, null, null, null));
         unit.Setup(work => work.MainServices.GetInvoiceBuyerAsync(buyerId, true, default))
             .ReturnsAsync(new InvoiceParty("Müşteri", null, null, null, null, null, null, null));
-        var maintenance = new SubService { Id = Guid.NewGuid(), Cost = 800, Discount = 100, Operation = "Bakım" };
+        var maintenance = new SubService
+        {
+            Id = Guid.NewGuid(), Cost = 800, Discount = 100, Operation = "Yağ değişimi",
+            Material = "10W40", MaterialBrand = "Liqui Moly", StockQuantity = 0.5m, StockUnit = "litre", StockUsageUnit = "cl"
+        };
         var diagnostics = new SubService { Id = Guid.NewGuid(), Cost = 500, Operation = "Arıza tespiti" };
         unit.Setup(work => work.SubServices.GetListByMainServiceIdAsync(service.Id, true, default)).ReturnsAsync([maintenance, diagnostics]);
         unit.Setup(work => work.SubServices.GetTotalPrice(service.Id, default)).ReturnsAsync(1200);
@@ -61,6 +65,9 @@ public class ServiceInvoiceCompletionTests
             Assert.Equal((decimal)vat, service.Invoice.VatAmount);
             Assert.Equal(total, service.Invoice.Total);
             Assert.Equal(2, service.Invoice.Lines.Count);
+            var material = service.Invoice.Lines.Single(line => line.ServiceItemId == maintenance.Id).Material;
+            Assert.Equal(new ServiceInvoiceMaterial("10W40", "Liqui Moly", 50m, "cl"), material);
+            Assert.Null(service.Invoice.Lines.Single(line => line.ServiceItemId == diagnostics.Id).Material);
             Assert.Equal(ServiceInvoiceVatRate.TwentyPercent, service.Invoice.Lines.Single(line => line.ServiceItemId == maintenance.Id).VatRate);
             Assert.Equal(ServiceInvoiceVatRate.TenPercent, service.Invoice.Lines.Single(line => line.ServiceItemId == diagnostics.Id).VatRate);
             Assert.True((await handler.Handle(command, default)).Succeeded);

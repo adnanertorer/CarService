@@ -17,6 +17,96 @@ namespace Adoroid.CarService.Application.Tests.AccountTransactionTests;
 public class HistoricalCashPostingTests
 {
     [Fact]
+    public async Task PartialStockReturnsUseOriginalPurchaseAmountsAndDeductOnlyOnce()
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Tedarikçi", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        var item = new StockItem { Id = Guid.NewGuid(), Name = "Filtre", Unit = "adet" };
+        var account = CreateCashAccount(tenantId);
+        supplier.AssignTenant(tenantId);
+        item.AssignTenant(tenantId);
+        db.AddRange(supplier, item, account);
+        await db.SaveChangesAsync();
+
+        var stock = new StockRepository(db, user, user);
+        var purchase = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 3, 1, 10m, account.Id, null,
+            VatRate: StockPurchaseVatRate.TwentyPercent);
+        Assert.Null(await stock.ReceivePackagesAsync(item.Id, purchase, default));
+
+        var first = new StockReturnInput(Guid.NewGuid(), 1m, "Hasarlı");
+        Assert.Null(await stock.ReturnPurchaseAsync(purchase.RequestId, first, default));
+        Assert.Null(await stock.ReturnPurchaseAsync(purchase.RequestId, first, default));
+        Assert.Equal(2m, item.Quantity);
+        Assert.NotNull(await stock.ReturnPurchaseAsync(purchase.RequestId, new(Guid.NewGuid(), 3m, null), default));
+        Assert.NotNull(await stock.ReturnPurchaseAsync(purchase.RequestId, new(Guid.NewGuid(), 0.5m, null), default));
+
+        var last = new StockReturnInput(Guid.NewGuid(), 2m, null);
+        Assert.Null(await stock.ReturnPurchaseAsync(purchase.RequestId, last, default));
+        Assert.Equal(0m, item.Quantity);
+        Assert.Equal(0m, await db.StockPurchases.Select(entry => entry.RemainingLitres).SingleAsync());
+
+        var returns = await stock.ListReturnsAsync(purchase.RequestId, default);
+        Assert.Equal(2, returns.Count);
+        Assert.Equal(10m, returns.Sum(entry => entry.NetAmount));
+        Assert.Equal(2m, returns.Sum(entry => entry.VatAmount));
+        var invoice = await stock.GetReturnInvoiceAsync(purchase.RequestId, last.RequestId, default);
+        Assert.NotNull(invoice);
+        Assert.Equal(6.67m, invoice.Return.NetAmount);
+        Assert.Equal(1.33m, invoice.Return.VatAmount);
+        Assert.Equal(12m, await db.CashEntries.Select(entry => entry.Amount).SingleAsync());
+    }
+
+    [Fact]
+    public async Task CartonPurchaseChargesPerCartonAndConsumesCentilitresFromLitreStock()
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Tedarikçi", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        var item = new StockItem { Id = Guid.NewGuid(), Name = "Yağ", Unit = "litre", IsSellable = true };
+        var service = new SubService { Id = Guid.NewGuid(), Operation = "Yağ değişimi" };
+        var account = CreateCashAccount(tenantId);
+        supplier.AssignTenant(tenantId);
+        item.AssignTenant(tenantId);
+        service.AssignTenant(tenantId);
+        db.AddRange(supplier, item, service, account);
+        await db.SaveChangesAsync();
+        var repository = new StockRepository(db, user, user);
+        var input = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 5, 10, 1000m, account.Id, null,
+            VatRate: StockPurchaseVatRate.TwentyPercent, VatAmount: 200m, SaleUnitPrice: 30m, BoxesPerCarton: 10);
+        var validator = new ReceiveStockPurchaseCommandValidator();
+        Assert.True(validator.Validate(new ReceiveStockPurchaseCommand(item.Id, input)).IsValid);
+        Assert.False(validator.Validate(new ReceiveStockPurchaseCommand(item.Id, input with { PackageCount = 11 })).IsValid);
+
+        Assert.Null(await repository.ReceivePackagesAsync(item.Id, input, default));
+        Assert.Equal(50m, item.Quantity);
+        Assert.Equal(1200m, await db.CashEntries.Select(entry => entry.Amount).SingleAsync());
+        var invoice = await repository.GetPurchaseInvoiceAsync(input.RequestId, default);
+        Assert.NotNull(invoice);
+        Assert.Equal(10, invoice.BoxesPerCarton);
+        Assert.Equal(1000m, invoice.NetAmount);
+        Assert.Equal(1200m, invoice.Total);
+
+        var amount = StockUnits.ToStockQuantity(item.Unit, "cl", 25m);
+        Assert.Equal(0.25m, amount);
+        Assert.Equal(amount, StockUnits.ToStockQuantity(item.Unit, "ml", 250m));
+        Assert.Equal(0.001m, StockUnits.ToStockQuantity(item.Unit, "ml", 1m));
+        Assert.Null(StockUnits.ToStockQuantity(item.Unit, "ml", 0.1m));
+        Assert.Equal(0.001m, StockUnits.ToStockQuantity(item.Unit, "cl", 0.1m));
+        Assert.Null(StockUnits.ToStockQuantity(item.Unit, "cl", 0.01m));
+        Assert.Null(StockUnits.ToStockQuantity("kg", "cl", 25m));
+        var usage = await repository.AdjustUsageAsync(service.Id, item.Id, amount!.Value, false, default);
+        Assert.Null(usage.Error);
+        Assert.Equal(5m, usage.PurchaseCost);
+        Assert.Equal(49.75m, item.Quantity);
+        Assert.Equal(49.75m, (await db.StockPurchases.SingleAsync()).RemainingLitres);
+    }
+
+    [Fact]
     public async Task SellableItemReceivesStockAndPriceOnlyFromPurchases()
     {
         var user = new CurrentUser(new HttpContextAccessor());

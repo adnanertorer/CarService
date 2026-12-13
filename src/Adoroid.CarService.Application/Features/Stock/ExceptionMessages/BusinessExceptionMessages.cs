@@ -6,6 +6,10 @@ public static class BusinessExceptionMessages
     public const string InvalidVatAmount = "Girdiğiniz KDV tutarı seçilen oran ve fiyat üzerinden hesaplanan KDV ile eşleşmelidir.";
     public const string InvalidInvoice = "Fatura tarihini ve tedarikçi fatura numarasını kontrol edin.";
     public const string PurchaseNotFound = "Mal alım kaydı bulunamadı.";
+    public const string InvalidStockReturn = "İade miktarı sıfırdan büyük olmalı ve açıklama 250 karakteri aşmamalıdır.";
+    public const string InsufficientReturnStock = "İade miktarı bu alımdan kalan kullanılabilir stok miktarını aşamaz.";
+    public const string StockReturnRequestConflict = "Bu iade işlem numarası daha önce farklı bilgilerle kullanılmış.";
+    public const string StockReturnNotFound = "Stok iade faturası bulunamadı.";
     public const string InvalidHistoricalPurchasePayment = "Kasa hesabı, ödeme tarihi ve açıklamayı kontrol edin.";
     public const string PurchaseAlreadyPaid = "Bu alımın kasa hareketi zaten var.";
     public const string NoPurchasePaymentDue = "Bu kayıtta kasaya işlenecek bir alım tutarı yok.";
@@ -20,6 +24,7 @@ public static class BusinessExceptionMessages
     public const string InvalidReportingPeriod = "Rapor tarihi ve sayfa numarasını kontrol edin.";
     public const string ItemNotFound = "Stok malzemesi bulunamadı.";
     public const string InvalidUnitQuantity = "Stok birimine uygun miktar girin.";
+    public const string InvalidCarton = "Koli alımı yalnızca litre birimindeki malzemelerde yapılabilir. Toplam kutu adedi, koli içindeki kutu adedinin tam katı olmalıdır.";
     public const string PaymentLimitExceeded = "Toplam ödeme kayıt sınırını aşıyor.";
     public const string PaymentAccountRequired = "Ödemenin yapıldığı kasayı seçin.";
     public const string SupplierNotFound = "Tedarikçi bulunamadı.";

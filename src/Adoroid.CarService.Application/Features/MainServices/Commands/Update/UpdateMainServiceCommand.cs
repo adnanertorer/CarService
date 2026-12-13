@@ -101,7 +101,8 @@ public class UpdateMainServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUse
 
                 var lines = items.OrderBy(item => item.OperationDate).ThenBy(item => item.Id)
                     .Select(item => ServiceInvoiceLine.FromPrice(item.Id, item.Operation, item.Cost - (item.Discount ?? 0),
-                        rates is null ? invoiceInput.VatRate!.Value : rates[item.Id], invoiceInput.VatIncluded!.Value)).ToList();
+                        rates is null ? invoiceInput.VatRate!.Value : rates[item.Id], invoiceInput.VatIncluded!.Value)
+                        with { Material = ServiceInvoiceMaterial.FromService(item) }).ToList();
                 entity.Invoice = new ServiceInvoice(ReportingPeriod.BusinessDate(DateTimeOffset.UtcNow), entity.Vehicle.Plate,
                     seller, buyer, invoiceInput.VatRate, invoiceInput.VatIncluded!.Value, lines);
                 if (entity.Invoice.Total > 9_999_999_999_999_999.99m)

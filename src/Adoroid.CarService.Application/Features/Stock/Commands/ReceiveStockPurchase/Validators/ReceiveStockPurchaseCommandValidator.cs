@@ -15,6 +15,9 @@ public sealed class ReceiveStockPurchaseCommandValidator : AbstractValidator<Rec
                 decimal.Round(input.PackageLitres, 3) == input.PackageLitres &&
                 StockItemValidation.IsValidPrice(input.PackagePrice) && (input.Description?.Trim().Length ?? 0) <= 250)
             .WithMessage(BusinessExceptionMessages.InvalidPurchaseDetails);
+        RuleFor(request => request.Input).Must(input => input.BoxesPerCarton is null ||
+            (input.BoxesPerCarton.Value > 0 && input.PackageCount % input.BoxesPerCarton.Value == 0))
+            .WithMessage(BusinessExceptionMessages.InvalidCarton);
         RuleFor(request => request.Input).Must(input =>
                 (!input.SaleUnitPrice.HasValue || StockItemValidation.IsValidPrice(input.SaleUnitPrice)) &&
                 (!input.OpeningStockUnitPrice.HasValue || StockItemValidation.IsValidPrice(input.OpeningStockUnitPrice)))
@@ -28,7 +31,7 @@ public sealed class ReceiveStockPurchaseCommandValidator : AbstractValidator<Rec
             .WithMessage(BusinessExceptionMessages.InvalidVatRate);
         RuleFor(request => request.Input)
             .Must(input => input.VatAmount == StockPurchase.CalculateVatAmount(
-                input.PackagePrice * input.PackageCount, input.VatRate, input.VatIncluded))
+                input.EnteredAmount, input.VatRate, input.VatIncluded))
             .WithMessage(BusinessExceptionMessages.InvalidVatAmount)
             .When(request => request.Input.VatAmount.HasValue &&
                 (!request.Input.VatRate.HasValue || Enum.IsDefined(request.Input.VatRate.Value)) &&

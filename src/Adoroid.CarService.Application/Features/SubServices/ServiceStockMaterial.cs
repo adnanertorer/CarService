@@ -2,6 +2,7 @@ using Adoroid.CarService.Application.Features.Stock.Abstracts;
 using Adoroid.CarService.Application.Features.Stock.Dtos;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
 using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Enums;
 
 namespace Adoroid.CarService.Application.Features.SubServices;
 
@@ -10,7 +11,7 @@ internal static class ServiceStockMaterial
     private const decimal MaxAmount = 9_999_999_999_999_999.99m;
 
     public static async Task<string?> ApplyAsync(SubService service, Guid itemId, decimal? requestedQuantity,
-        IStockRepository stock, CancellationToken ct, bool deductExistingStock = false)
+        IStockRepository stock, CancellationToken ct, bool deductExistingStock = false, string? requestedUnit = null)
     {
         var isExisting = service.StockItemId == itemId;
         var item = isExisting ? null : await stock.GetSellableItemAsync(itemId, ct);
@@ -19,20 +20,20 @@ internal static class ServiceStockMaterial
         if (unit is null || price is null)
             return BusinessExceptionMessages.NotSellable;
 
-        var quantity = requestedQuantity ?? (isExisting ? service.StockQuantity : null);
-        if (quantity is not decimal amount || amount <= 0 || amount > 999_999_999_999.999m ||
-            decimal.Round(amount, 3) != amount || (unit is "adet" or "takım" && decimal.Truncate(amount) != amount))
+        var quantity = requestedQuantity ?? (requestedUnit is null && isExisting ? service.StockQuantity : null);
+        if (StockUnits.ToStockQuantity(unit, requestedUnit, quantity) is not decimal amount)
             return BusinessExceptionMessages.InvalidUsageQuantity;
 
+        var isLitre = StockUnits.Find(unit)?.Unit == StockUnit.Litre;
         var rawTotal = price.Value * amount;
         if (rawTotal > MaxAmount)
             return BusinessExceptionMessages.UsageTotalLimitExceeded;
 
         var preserveUntracked = isExisting && service.StockPurchaseCost is null &&
-            (unit == "litre" || !deductExistingStock);
+            (isLitre || !deductExistingStock);
         decimal? purchaseUnitPrice = null;
         StockUsageResult usage;
-        var usesBatches = unit == "litre" || item?.TracksPackages == true ||
+        var usesBatches = isLitre || item?.TracksPackages == true ||
             (isExisting && !preserveUntracked && service.StockPurchaseUnitPrice is null &&
                 await stock.IsBatchTrackedAsync(itemId, ct));
         if (usesBatches)
@@ -89,6 +90,7 @@ internal static class ServiceStockMaterial
         service.StockItemId = itemId;
         service.StockQuantity = amount;
         service.StockUnit = unit;
+        service.StockUsageUnit = requestedUnit ?? (isExisting ? service.StockUsageUnit : null) ?? unit;
         service.StockSaleUnitPrice = price;
         service.StockPurchaseCost = usage.PurchaseCost;
         service.StockPurchaseUnitPrice = purchaseUnitPrice;

@@ -1085,6 +1085,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int?>("BoxesPerCarton")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1177,7 +1180,71 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         {
                             t.HasCheckConstraint("CK_StockPurchases_Amounts", "\"PackageLitres\" > 0 AND \"PackageCount\" > 0 AND \"PackagePrice\" >= 0 AND \"RemainingLitres\" >= 0 AND \"RemainingLitres\" <= \"PackageLitres\" * \"PackageCount\"");
 
-                            t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\r\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\r\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * \"PackageCount\")");
+                            t.HasCheckConstraint("CK_StockPurchases_Cartons", "\"BoxesPerCarton\" IS NULL OR (\"Unit\" = 'litre' AND \"BoxesPerCarton\" > 0\r\n    AND \"PackageCount\" % NULLIF(\"BoxesPerCarton\", 0) = 0)");
+
+                            t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\r\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\r\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * (\"PackageCount\" / COALESCE(NULLIF(\"BoxesPerCarton\", 0), 1)))");
+                        });
+                });
+
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.StockReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeletedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(15, 3)
+                        .HasColumnType("numeric(15,3)");
+
+                    b.Property<Guid>("StockPurchaseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("VatAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "StockPurchaseId");
+
+                    b.ToTable("StockReturns", t =>
+                        {
+                            t.HasCheckConstraint("CK_StockReturns_Amounts", "\"Quantity\" > 0 AND \"NetAmount\" >= 0 AND \"VatAmount\" >= 0");
                         });
                 });
 
@@ -1270,6 +1337,10 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasColumnType("numeric(18,2)");
 
                     b.Property<string>("StockUnit")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("StockUsageUnit")
                         .HasMaxLength(12)
                         .HasColumnType("character varying(12)");
 
@@ -1886,6 +1957,18 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Navigation("StockItem");
 
                     b.Navigation("Supplier");
+                });
+
+            modelBuilder.Entity("Adoroid.CarService.Domain.Entities.StockReturn", b =>
+                {
+                    b.HasOne("Adoroid.CarService.Domain.Entities.StockPurchase", "StockPurchase")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StockPurchaseId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("StockPurchase");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.SubService", b =>

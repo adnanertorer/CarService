@@ -106,14 +106,15 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => entry.CashAccount.Name).FirstOrDefault(),
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
                     ?? (!purchase.OpeningBalance && purchase.PackagePrice == 0 ? 0m : null),
-                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount),
-                purchase.SaleUnitPrice)).ToListAsync(ct);
+                purchase.PackagePrice * (purchase.PackageCount / (purchase.BoxesPerCarton ?? 1)) +
+                    (purchase.VatIncluded ? 0 : purchase.VatAmount),
+                purchase.SaleUnitPrice, purchase.BoxesPerCarton)).ToListAsync(ct);
 
     public async Task<string?> ReceivePackagesAsync(Guid stockItemId, StockPurchaseInput input, CancellationToken ct)
     {
         var existing = await dbContext.StockPurchases.AsNoTracking()
             .SingleOrDefaultAsync(purchase => purchase.Id == input.RequestId, ct);
-        var enteredAmount = input.PackagePrice * input.PackageCount;
+        var enteredAmount = input.EnteredAmount;
         var vatAmount = StockPurchase.CalculateVatAmount(enteredAmount, input.VatRate, input.VatIncluded);
         var paid = enteredAmount + (input.VatIncluded ? 0 : vatAmount);
         if (existing is not null)
@@ -121,6 +122,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             var payment = await dbContext.CashEntries.AsNoTracking().SingleOrDefaultAsync(entry => entry.StockPurchaseId == existing.Id, ct);
             return existing.StockItemId == stockItemId && existing.SupplierId == input.SupplierId &&
                 existing.PackageLitres == input.PackageLitres && existing.PackageCount == input.PackageCount &&
+                existing.BoxesPerCarton == input.BoxesPerCarton &&
                 existing.PackagePrice == input.PackagePrice && existing.SupplierInvoiceNumber == input.SupplierInvoiceNumber &&
                 existing.SaleUnitPrice == input.SaleUnitPrice &&
                 existing.VatRate == input.VatRate && existing.VatIncluded == input.VatIncluded && existing.VatAmount == vatAmount &&
@@ -137,8 +139,13 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
         if (!item.IsSellable && input.SaleUnitPrice.HasValue)
             return BusinessExceptionMessages.SalePriceNotAllowed;
 
-        if ((item.Unit is "adet" or "takım" && decimal.Truncate(input.PackageLitres) != input.PackageLitres) ||
-            (item.Unit != "litre" && input.PackageCount != 1))
+        var unit = StockUnits.Find(item.Unit);
+        if (input.BoxesPerCarton.HasValue && (unit?.Unit != StockUnit.Litre || input.BoxesPerCarton.Value <= 0 ||
+            input.PackageCount % input.BoxesPerCarton.Value != 0))
+            return BusinessExceptionMessages.InvalidCarton;
+
+        if (unit is null || input.PackageLitres % unit.Step != 0 ||
+            (unit.Unit != StockUnit.Litre && input.PackageCount != 1))
             return BusinessExceptionMessages.InvalidUnitQuantity;
 
         if (paid > MaxAmount)
@@ -195,6 +202,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
 
         var receipt = NewPurchase(item.Id, input.SupplierId, item.Unit, input.PackageLitres, input.PackageCount, input.PackagePrice, false);
         receipt.Id = input.RequestId;
+        receipt.BoxesPerCarton = input.BoxesPerCarton;
         receipt.InvoiceDate = input.InvoiceDate ?? ReportingPeriod.BusinessDate(DateTimeOffset.UtcNow);
         receipt.SupplierInvoiceNumber = input.SupplierInvoiceNumber;
         receipt.InvoiceSupplierName = supplierRecord.Name;
@@ -260,7 +268,79 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             supplierName, purchase.InvoiceItemName ?? "", purchase.Unit,
             purchase.PackageLitres, purchase.PackageCount, purchase.PackagePrice,
             purchase.PackageLitres * purchase.PackageCount, purchase.TotalAmount, purchase.NetAmount,
-            purchase.VatAmount, purchase.VatRate, purchase.VatIncluded, supplier, buyer);
+            purchase.VatAmount, purchase.VatRate, purchase.VatIncluded, supplier, buyer, purchase.BoxesPerCarton);
+    }
+
+    public async Task<string?> ReturnPurchaseAsync(Guid purchaseId, StockReturnInput input, CancellationToken ct)
+    {
+        var existing = await dbContext.StockReturns.AsNoTracking().SingleOrDefaultAsync(entry => entry.Id == input.RequestId, ct);
+        if (existing is not null)
+            return existing.StockPurchaseId == purchaseId && existing.Quantity == input.Quantity && existing.Note == input.Note
+                ? null : BusinessExceptionMessages.StockReturnRequestConflict;
+
+        var purchase = await dbContext.StockPurchases.Include(entry => entry.StockItem)
+            .SingleOrDefaultAsync(entry => entry.Id == purchaseId && !entry.OpeningBalance, ct);
+        if (purchase is null)
+            return BusinessExceptionMessages.PurchaseNotFound;
+
+        if (StockUnits.ToStockQuantity(purchase.Unit, null, input.Quantity) is not decimal quantity)
+            return BusinessExceptionMessages.InvalidUnitQuantity;
+        if (quantity > purchase.RemainingLitres || quantity > purchase.StockItem.Quantity)
+            return BusinessExceptionMessages.InsufficientReturnStock;
+
+        var previous = await dbContext.StockReturns.Where(entry => entry.StockPurchaseId == purchaseId)
+            .GroupBy(_ => 1).Select(group => new
+            {
+                Quantity = group.Sum(entry => entry.Quantity),
+                Net = group.Sum(entry => entry.NetAmount),
+                Vat = group.Sum(entry => entry.VatAmount)
+            }).SingleOrDefaultAsync(ct);
+        var returnedShare = (quantity + (previous?.Quantity ?? 0)) / (purchase.PackageLitres * purchase.PackageCount);
+        var stockReturn = new StockReturn
+        {
+            Id = input.RequestId, StockPurchaseId = purchaseId, Quantity = quantity, Note = input.Note,
+            InvoiceDate = ReportingPeriod.BusinessDate(DateTimeOffset.UtcNow),
+            NetAmount = decimal.Round(purchase.NetAmount * returnedShare, 2, MidpointRounding.AwayFromZero) - (previous?.Net ?? 0),
+            VatAmount = decimal.Round(purchase.VatAmount * returnedShare, 2, MidpointRounding.AwayFromZero) - (previous?.Vat ?? 0)
+        };
+        stockReturn.AssignTenant(RequireTenant());
+        purchase.RemainingLitres -= quantity;
+        purchase.StockItem.Quantity -= quantity;
+        dbContext.StockReturns.Add(stockReturn);
+
+        try
+        {
+            await dbContext.SaveChangesAsync(ct);
+            return null;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return BusinessExceptionMessages.StockChanged;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+            { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_StockReturns" })
+        {
+            return BusinessExceptionMessages.StockReturnRequestConflict;
+        }
+    }
+
+    public Task<List<StockReturnDto>> ListReturnsAsync(Guid purchaseId, CancellationToken ct) =>
+        dbContext.StockReturns.AsNoTracking().Where(entry => entry.StockPurchaseId == purchaseId)
+            .OrderByDescending(entry => entry.CreatedAt).ThenByDescending(entry => entry.Id)
+            .Select(entry => new StockReturnDto(entry.Id, entry.Quantity, entry.InvoiceDate, entry.NetAmount, entry.VatAmount, entry.Note))
+            .ToListAsync(ct);
+
+    public async Task<StockReturnInvoiceDto?> GetReturnInvoiceAsync(Guid purchaseId, Guid returnId, CancellationToken ct)
+    {
+        var entry = await dbContext.StockReturns.AsNoTracking()
+            .Where(entry => entry.Id == returnId && entry.StockPurchaseId == purchaseId)
+            .Select(entry => new StockReturnDto(entry.Id, entry.Quantity, entry.InvoiceDate, entry.NetAmount, entry.VatAmount, entry.Note))
+            .SingleOrDefaultAsync(ct);
+        if (entry is null)
+            return null;
+
+        var purchase = await GetPurchaseInvoiceAsync(purchaseId, ct);
+        return purchase is null ? null : new StockReturnInvoiceDto($"IADE-{returnId:N}", entry, purchase);
     }
 
     public async Task<string?> PostHistoricalPurchasePaymentAsync(Guid purchaseId, HistoricalPurchasePaymentInput input, CancellationToken ct)
@@ -341,7 +421,8 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
             .Skip(offset).Take(PageSize + 1)
             .Select(purchase => new StockActivityPurchase(purchase.Id, purchase.StockItem.Name, purchase.Unit,
                 purchase.CreatedAt, purchase.PackageLitres * purchase.PackageCount,
-                purchase.PackagePrice * purchase.PackageCount + (purchase.VatIncluded ? 0 : purchase.VatAmount),
+                purchase.PackagePrice * (purchase.PackageCount / (purchase.BoxesPerCarton ?? 1)) +
+                    (purchase.VatIncluded ? 0 : purchase.VatAmount),
                 dbContext.CashEntries.Where(entry => entry.StockPurchaseId == purchase.Id).Select(entry => (decimal?)entry.Amount).FirstOrDefault()
                     ?? (purchase.PackagePrice == 0 ? 0m : null),
                 dbContext.Suppliers.Where(supplier => supplier.Id == purchase.SupplierId).Select(supplier => supplier.Name).FirstOrDefault(),
@@ -438,7 +519,7 @@ public class StockRepository(CarServiceDbContext dbContext, ICurrentUserProvider
                     purchase.StockItemId == target.Id && purchase.RemainingLitres > 0)
                 .OrderBy(purchase => purchase.CreatedAt).ThenBy(purchase => purchase.Id).ToListAsync(ct);
             var remaining = needed;
-            if (target.Unit == "litre")
+            if (StockUnits.Find(target.Unit)?.Unit == StockUnit.Litre)
                 foreach (var purchase in purchases)
                     Allocate(purchase, purchase.OpeningBalance ? purchase.RemainingLitres : purchase.RemainingLitres % purchase.PackageLitres);
             foreach (var purchase in purchases)

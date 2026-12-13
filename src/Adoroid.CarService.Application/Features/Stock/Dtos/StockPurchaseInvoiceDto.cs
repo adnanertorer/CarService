@@ -6,4 +6,4 @@ public sealed record StockPurchaseInvoiceDto(Guid PurchaseId, string Number, Dat
     string SupplierName, string ItemName, string Unit, decimal PackageQuantity, int PackageCount,
     decimal PackagePrice, decimal Quantity, decimal Total, decimal NetAmount, decimal VatAmount,
     StockPurchaseVatRate? VatRate, bool VatIncluded, StockPurchaseInvoicePartyDto? Supplier,
-    StockPurchaseInvoicePartyDto? Buyer);
+    StockPurchaseInvoicePartyDto? Buyer, int? BoxesPerCarton);

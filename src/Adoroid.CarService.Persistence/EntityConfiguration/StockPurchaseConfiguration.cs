@@ -21,7 +21,12 @@ public class StockPurchaseConfiguration : IEntityTypeConfiguration<StockPurchase
             """
             ("VatRate" IS NULL AND NOT "VatIncluded" AND "VatAmount" = 0)
             OR ("VatRate" IS NOT NULL AND "VatRate" IN (1, 10, 20)
-                AND "VatAmount" >= 0 AND "VatAmount" <= "PackagePrice" * "PackageCount")
+                AND "VatAmount" >= 0 AND "VatAmount" <= "PackagePrice" * ("PackageCount" / COALESCE(NULLIF("BoxesPerCarton", 0), 1)))
+            """));
+        builder.ToTable(table => table.HasCheckConstraint("CK_StockPurchases_Cartons",
+            """
+            "BoxesPerCarton" IS NULL OR ("Unit" = 'litre' AND "BoxesPerCarton" > 0
+                AND "PackageCount" % NULLIF("BoxesPerCarton", 0) = 0)
             """));
         builder.HasOne(purchase => purchase.StockItem).WithMany()
             .HasForeignKey(purchase => new { purchase.TenantId, purchase.StockItemId })

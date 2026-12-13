@@ -17,6 +17,9 @@ public interface IStockRepository : ITenantRepository<StockItem, Guid, Guid>,
     Task<StockSaveResult> SaveItemAsync(Guid? id, StockItemInput input, CancellationToken ct);
     Task<List<StockPurchaseDto>> ListPurchasesAsync(Guid stockItemId, CancellationToken ct);
     Task<StockPurchaseInvoiceDto?> GetPurchaseInvoiceAsync(Guid purchaseId, CancellationToken ct);
+    Task<string?> ReturnPurchaseAsync(Guid purchaseId, StockReturnInput input, CancellationToken ct);
+    Task<List<StockReturnDto>> ListReturnsAsync(Guid purchaseId, CancellationToken ct);
+    Task<StockReturnInvoiceDto?> GetReturnInvoiceAsync(Guid purchaseId, Guid returnId, CancellationToken ct);
     Task<string?> PostHistoricalPurchasePaymentAsync(Guid purchaseId, HistoricalPurchasePaymentInput input, CancellationToken ct);
     Task<string?> ReceivePackagesAsync(Guid stockItemId, StockPurchaseInput input, CancellationToken ct);
     Task<StockActivityReport> GetActivityAsync(DateTimeOffset? from, DateTimeOffset? until, int page, CancellationToken ct);

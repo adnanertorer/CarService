@@ -14,7 +14,7 @@ public sealed record InvoiceParty(string Name, string? Address, string? District
     string? TaxOffice, string? TaxNumber, string? Phone, string? Email);
 
 public sealed record ServiceInvoiceLine(string Description, decimal NetAmount, decimal VatAmount,
-    Guid? ServiceItemId = null, ServiceInvoiceVatRate? VatRate = null)
+    Guid? ServiceItemId = null, ServiceInvoiceVatRate? VatRate = null, ServiceInvoiceMaterial? Material = null)
 {
     public decimal Total => NetAmount + VatAmount;
 
@@ -24,5 +24,18 @@ public sealed record ServiceInvoiceLine(string Description, decimal NetAmount, d
         var net = vatIncluded ? decimal.Round(price / (1 + fraction), 2, MidpointRounding.AwayFromZero) : price;
         var vat = vatIncluded ? price - net : decimal.Round(net * fraction, 2, MidpointRounding.AwayFromZero);
         return new(description, net, vat, serviceItemId, rate);
+    }
+}
+
+public sealed record ServiceInvoiceMaterial(string Name, string? Brand, decimal? Quantity, string? Unit)
+{
+    public static ServiceInvoiceMaterial? FromService(SubService service)
+    {
+        if (string.IsNullOrWhiteSpace(service.Material))
+            return null;
+
+        var unit = StockUnits.Find(service.StockUsageUnit ?? service.StockUnit);
+        return new(service.Material, service.MaterialBrand, service.StockQuantity / (unit?.ToBaseFactor ?? 1m),
+            unit?.Code ?? service.StockUnit);
     }
 }

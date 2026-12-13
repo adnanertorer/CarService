@@ -58,6 +58,7 @@ public class CarServiceDbContext : DbContext
     public DbSet<StockCategory> StockCategories { get; set; }
     public DbSet<StockItem> StockItems { get; set; }
     public DbSet<StockPurchase> StockPurchases { get; set; }
+    public DbSet<StockReturn> StockReturns { get; set; }
     public DbSet<StockConsumption> StockConsumptions { get; set; }
     public DbSet<CashAccount> CashAccounts { get; set; }
     public DbSet<CashEntry> CashEntries { get; set; }
@@ -156,6 +157,10 @@ public class CarServiceDbContext : DbContext
         modelBuilder.Entity<StockPurchase>()
             .HasQueryFilter(RepositoryQueryFilters.TenantFilter, purchase => purchase.TenantId == CurrentTenantId)
             .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, purchase => !purchase.IsDeleted);
+
+        modelBuilder.Entity<StockReturn>()
+            .HasQueryFilter(RepositoryQueryFilters.TenantFilter, entry => entry.TenantId == CurrentTenantId)
+            .HasQueryFilter(RepositoryQueryFilters.SoftDeletion, entry => !entry.IsDeleted);
 
         modelBuilder.Entity<StockConsumption>()
             .HasQueryFilter(RepositoryQueryFilters.TenantFilter, consumption => consumption.TenantId == CurrentTenantId)
