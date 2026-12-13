@@ -12,6 +12,8 @@ public class AccountingTransactionConfiguration : IEntityTypeConfiguration<Accou
         builder.Property(b => b.AccountOwnerId).IsRequired();
         builder.Property(b => b.AccountOwnerType).IsRequired();
         builder.Property(b => b.TransactionType).IsRequired();
+        builder.Property(b => b.ReferenceNumber).HasMaxLength(50);
+        builder.HasIndex(b => new { b.TenantId, b.TransactionType, b.ReferenceNumber }).IsUnique();
         builder.Property(b => b.Claim).IsRequired().HasPrecision(18,2);
         builder.Property(b => b.Debt).IsRequired().HasPrecision(18, 2);
         builder.Property(b => b.Balance).IsRequired().HasPrecision(18, 2);

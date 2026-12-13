@@ -2,6 +2,8 @@ using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Features.SubServices.ExceptionMessages;
+using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Enums;
 using Poseidon.Core.Application.Contracts;
 using Poseidon.Core.Application.Wrappers;
 
@@ -28,7 +30,8 @@ public class DeductRecordedStockCommandHandler(IUnitOfWork unitOfWork, ICurrentU
         if (service.StockPurchaseCost.HasValue)
             return Response<Guid>.Success(service.Id);
 
-        if (service.StockItemId is not Guid itemId || service.StockUnit is null or "litre" || service.StockQuantity is not > 0)
+        if (service.StockItemId is not Guid itemId || StockUnits.Find(service.StockUnit) is not { Unit: not StockUnit.Litre } ||
+            service.StockQuantity is not > 0)
             return Response<Guid>.Fail(BusinessExceptionMessages.NoRecordedStockUsage);
 
         var materialCost = service.MaterialCost;

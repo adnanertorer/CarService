@@ -2,6 +2,8 @@ using Adoroid.CarService.API.Extensions;
 using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockCategory;
 using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockItem;
 using Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase;
+using Adoroid.CarService.Application.Features.Stock.Commands.ReturnStockPurchase;
+using Adoroid.CarService.Application.Features.Stock.Commands.RefundStockReturn;
 using Adoroid.CarService.Application.Features.Stock.Commands.PostHistoricalPurchasePayment;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockCategory;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockItem;
@@ -12,6 +14,9 @@ using Adoroid.CarService.Application.Features.Stock.Queries.GetStockItems;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockPurchases;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockPurchaseInvoice;
 using Adoroid.CarService.Application.Features.Stock.Queries.GetStockSuppliers;
+using Adoroid.CarService.Application.Features.Stock.Queries.GetStockUnits;
+using Adoroid.CarService.Application.Features.Stock.Queries.GetStockReturns;
+using Adoroid.CarService.Application.Features.Stock.Queries.GetStockReturnInvoice;
 using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.API.Endpoints;
@@ -21,6 +26,8 @@ internal static class StockEndpointsMap
     public static void MapStockEndpoints(this IEndpointRouteBuilder endpoints)
     {
         var group = endpoints.MapGroup("/api/stock").RequireAuthorization();
+        group.MapGet("/units", (IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new GetStockUnitsQuery(), ct));
 
         group.MapGet("/categories", (IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new GetStockCategoriesQuery(), ct));
@@ -44,6 +51,15 @@ internal static class StockEndpointsMap
             mediator.SendForDataAsync(new ReceiveStockPurchaseCommand(id, input), ct, noContent: true));
         group.MapGet("/purchases/{id:guid}/invoice", (Guid id, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new GetStockPurchaseInvoiceQuery(id), ct));
+        group.MapGet("/purchases/{id:guid}/returns", (Guid id, IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new GetStockReturnsQuery(id), ct));
+        group.MapPost("/purchases/{id:guid}/returns", (Guid id, StockReturnInput input, IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new ReturnStockPurchaseCommand(id, input), ct, noContent: true));
+        group.MapPost("/purchases/{id:guid}/returns/{returnId:guid}/refund", (Guid id, Guid returnId, StockReturnRefundInput input,
+            IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new RefundStockReturnCommand(id, returnId, input), ct, noContent: true));
+        group.MapGet("/purchases/{id:guid}/returns/{returnId:guid}/invoice", (Guid id, Guid returnId, IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new GetStockReturnInvoiceQuery(id, returnId), ct));
         group.MapPost("/purchases/{id:guid}/payment", (Guid id, HistoricalPurchasePaymentInput input, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new PostHistoricalPurchasePaymentCommand(id, input), ct, noContent: true));
         group.MapGet("/activity", (DateOnly? from, DateOnly? to, int? page, IMediator mediator, CancellationToken ct) =>

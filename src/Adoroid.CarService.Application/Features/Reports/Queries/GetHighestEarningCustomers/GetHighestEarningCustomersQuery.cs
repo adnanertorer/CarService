@@ -1,5 +1,6 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Enums;
+using Adoroid.CarService.Domain.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Reports.Dtos;
 using Poseidon.Core.Application.Wrappers;

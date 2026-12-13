@@ -14,7 +14,7 @@ namespace Adoroid.CarService.Application.Features.SubServices.Commands.Create;
 
 public record CreateSubServiceCommand(Guid MainServiceId, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
     string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost,
-    Guid? StockItemId = null, decimal? StockQuantity = null) : IRequest<Response<SubServiceDto>>;
+    Guid? StockItemId = null, decimal? StockQuantity = null, string? StockUsageUnit = null) : IRequest<Response<SubServiceDto>>;
 
 public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
     ILogger<CreateSubServiceCommandHandler> logger)
@@ -71,7 +71,8 @@ public class CreateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
 
         if (request.StockItemId is Guid stockItemId && stockItemId != Guid.Empty)
         {
-            var error = await ServiceStockMaterial.ApplyAsync(entity, stockItemId, request.StockQuantity, unitOfWork.Stock, cancellationToken);
+            var error = await ServiceStockMaterial.ApplyAsync(entity, stockItemId, request.StockQuantity, unitOfWork.Stock, cancellationToken,
+                requestedUnit: request.StockUsageUnit);
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
         }

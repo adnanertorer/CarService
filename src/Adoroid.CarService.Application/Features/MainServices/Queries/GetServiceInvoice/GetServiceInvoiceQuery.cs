@@ -18,8 +18,18 @@ public sealed class GetServiceInvoiceQueryHandler(IUnitOfWork unitOfWork)
         if (service?.Invoice is not { } invoice)
             return Response<ServiceInvoiceDto>.Fail(BusinessExceptionMessages.InvoiceNotFound);
 
-        var lines = invoice.Lines.Select(line => new ServiceInvoiceLineDto(line.Description, line.NetAmount, line.VatAmount,
-            line.Total, line.VatRate ?? invoice.VatRate)).ToList();
+        var serviceItems = invoice.Lines.Any(line => line.Material is null && line.ServiceItemId.HasValue)
+            ? (await unitOfWork.SubServices.GetListByMainServiceIdAsync(service.Id, true, cancellationToken)).ToDictionary(item => item.Id)
+            : new Dictionary<Guid, SubService>();
+        var lines = invoice.Lines.Select(line =>
+        {
+            var material = line.Material;
+            if (material is null && line.ServiceItemId is Guid itemId && serviceItems.TryGetValue(itemId, out var item))
+                material = ServiceInvoiceMaterial.FromService(item);
+
+            return new ServiceInvoiceLineDto(line.Description, line.NetAmount, line.VatAmount, line.Total, line.VatRate ?? invoice.VatRate,
+                material is null ? null : new ServiceInvoiceMaterialDto(material.Name, material.Brand, material.Quantity, material.Unit));
+        }).ToList();
         var vatTotals = lines.Where(line => line.VatRate.HasValue).GroupBy(line => line.VatRate!.Value).OrderBy(group => group.Key)
             .Select(group => new ServiceInvoiceVatTotalDto(group.Key, group.Sum(line => line.VatAmount))).ToList();
         return Response<ServiceInvoiceDto>.Success(new ServiceInvoiceDto($"HIZ-{service.Id:N}", invoice.Date, invoice.VehiclePlate,

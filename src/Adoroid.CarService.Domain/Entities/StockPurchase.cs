@@ -12,6 +12,7 @@ public class StockPurchase : TenantEntity<Guid, Guid>
     public string Unit { get; set; } = "litre";
     public decimal PackageLitres { get; set; }
     public int PackageCount { get; set; }
+    public int? BoxesPerCarton { get; set; }
     public decimal PackagePrice { get; set; }
     public decimal? SaleUnitPrice { get; set; }
     public decimal RemainingLitres { get; set; }
@@ -24,8 +25,9 @@ public class StockPurchase : TenantEntity<Guid, Guid>
     public bool VatIncluded { get; set; }
     public decimal VatAmount { get; set; }
 
-    public decimal NetAmount => PackagePrice * PackageCount - (VatIncluded ? VatAmount : 0);
-    public decimal TotalAmount => PackagePrice * PackageCount + (VatIncluded ? 0 : VatAmount);
+    public decimal EnteredAmount => PackagePrice * (PackageCount / (BoxesPerCarton ?? 1));
+    public decimal NetAmount => EnteredAmount - (VatIncluded ? VatAmount : 0);
+    public decimal TotalAmount => EnteredAmount + (VatIncluded ? 0 : VatAmount);
 
     public static decimal CalculateVatAmount(decimal enteredAmount, StockPurchaseVatRate? rate, bool included)
     {

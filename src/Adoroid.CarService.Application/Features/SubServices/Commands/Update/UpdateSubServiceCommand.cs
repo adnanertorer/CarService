@@ -13,7 +13,8 @@ namespace Adoroid.CarService.Application.Features.SubServices.Commands.Update;
 
 public record UpdateSubServiceCommand(Guid Id, string Operation, Guid? EmployeeId, DateTime OperationDate, string? Description,
     string? Material, string? MaterialBrand, decimal? MaterialCost, Guid? SupplierId, decimal? Discount, decimal Cost,
-    Guid? StockItemId = null, decimal? StockQuantity = null, bool DeductExistingStock = false) : IRequest<Response<SubServiceDto>>;
+    Guid? StockItemId = null, decimal? StockQuantity = null, bool DeductExistingStock = false,
+    string? StockUsageUnit = null) : IRequest<Response<SubServiceDto>>;
 
 public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser currentUser,
     ILogger<UpdateSubServiceCommandHandler> logger)
@@ -60,7 +61,7 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
         if (stockItemId is Guid selectedItem && selectedItem != Guid.Empty)
         {
             var error = await ServiceStockMaterial.ApplyAsync(entity, selectedItem, request.StockQuantity, unitOfWork.Stock, cancellationToken,
-                request.DeductExistingStock);
+                request.DeductExistingStock, request.StockUsageUnit);
             if (error is not null)
                 return Response<SubServiceDto>.Fail(error);
         }
@@ -76,6 +77,7 @@ public class UpdateSubServiceCommandHandler(IUnitOfWork unitOfWork, ICurrentUser
             entity.StockItemId = null;
             entity.StockQuantity = null;
             entity.StockUnit = null;
+            entity.StockUsageUnit = null;
             entity.StockSaleUnitPrice = null;
             entity.StockPurchaseCost = null;
             entity.StockPurchaseUnitPrice = null;
