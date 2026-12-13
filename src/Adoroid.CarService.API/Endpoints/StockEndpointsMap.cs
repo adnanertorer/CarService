@@ -3,6 +3,7 @@ using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockCategory
 using Adoroid.CarService.Application.Features.Stock.Commands.CreateStockItem;
 using Adoroid.CarService.Application.Features.Stock.Commands.ReceiveStockPurchase;
 using Adoroid.CarService.Application.Features.Stock.Commands.ReturnStockPurchase;
+using Adoroid.CarService.Application.Features.Stock.Commands.RefundStockReturn;
 using Adoroid.CarService.Application.Features.Stock.Commands.PostHistoricalPurchasePayment;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockCategory;
 using Adoroid.CarService.Application.Features.Stock.Commands.UpdateStockItem;
@@ -54,6 +55,9 @@ internal static class StockEndpointsMap
             mediator.SendForDataAsync(new GetStockReturnsQuery(id), ct));
         group.MapPost("/purchases/{id:guid}/returns", (Guid id, StockReturnInput input, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new ReturnStockPurchaseCommand(id, input), ct, noContent: true));
+        group.MapPost("/purchases/{id:guid}/returns/{returnId:guid}/refund", (Guid id, Guid returnId, StockReturnRefundInput input,
+            IMediator mediator, CancellationToken ct) =>
+            mediator.SendForDataAsync(new RefundStockReturnCommand(id, returnId, input), ct, noContent: true));
         group.MapGet("/purchases/{id:guid}/returns/{returnId:guid}/invoice", (Guid id, Guid returnId, IMediator mediator, CancellationToken ct) =>
             mediator.SendForDataAsync(new GetStockReturnInvoiceQuery(id, returnId), ct));
         group.MapPost("/purchases/{id:guid}/payment", (Guid id, HistoricalPurchasePaymentInput input, IMediator mediator, CancellationToken ct) =>

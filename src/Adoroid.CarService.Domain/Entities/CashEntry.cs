@@ -12,6 +12,8 @@ public class CashEntry : TenantEntity<Guid, Guid>
     public CashEntryKind Kind { get; set; }
     public Guid? StockPurchaseId { get; set; }
     public StockPurchase? StockPurchase { get; set; }
+    public Guid? StockReturnId { get; set; }
+    public StockReturn? StockReturn { get; set; }
     public Guid? MainServiceId { get; set; }
     public MainService? MainService { get; set; }
     public Guid? AccountingTransactionId { get; set; }

@@ -73,6 +73,10 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid?>("MainServiceId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
@@ -90,6 +94,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("TenantId", "TransactionType", "ReferenceNumber")
+                        .IsUnique();
 
                     b.ToTable("AccountingTransactions");
                 });
@@ -280,6 +287,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Property<Guid?>("StockPurchaseId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("StockReturnId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("TenantId")
                         .HasColumnType("uuid");
 
@@ -305,6 +315,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .IsUnique();
 
                     b.HasIndex("TenantId", "StockPurchaseId");
+
+                    b.HasIndex("TenantId", "StockReturnId")
+                        .IsUnique();
 
                     b.HasIndex("TenantId", "CashAccountId", "OccurredAt");
 
@@ -1180,7 +1193,7 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         {
                             t.HasCheckConstraint("CK_StockPurchases_Amounts", "\"PackageLitres\" > 0 AND \"PackageCount\" > 0 AND \"PackagePrice\" >= 0 AND \"RemainingLitres\" >= 0 AND \"RemainingLitres\" <= \"PackageLitres\" * \"PackageCount\"");
 
-                            t.HasCheckConstraint("CK_StockPurchases_Cartons", "\"BoxesPerCarton\" IS NULL OR (\"Unit\" = 'litre' AND \"BoxesPerCarton\" > 0\r\n    AND \"PackageCount\" % NULLIF(\"BoxesPerCarton\", 0) = 0)");
+                            t.HasCheckConstraint("CK_StockPurchases_Cartons", "\"BoxesPerCarton\" IS NULL OR ((\"Unit\" = 'litre' OR (\"Unit\" = 'adet' AND \"PackageLitres\" = 1)) AND \"BoxesPerCarton\" > 0 AND \"PackageCount\" % NULLIF(\"BoxesPerCarton\", 0) = 0)");
 
                             t.HasCheckConstraint("CK_StockPurchases_Vat", "(\"VatRate\" IS NULL AND NOT \"VatIncluded\" AND \"VatAmount\" = 0)\r\nOR (\"VatRate\" IS NOT NULL AND \"VatRate\" IN (1, 10, 20)\r\n    AND \"VatAmount\" >= 0 AND \"VatAmount\" <= \"PackagePrice\" * (\"PackageCount\" / COALESCE(NULLIF(\"BoxesPerCarton\", 0), 1)))");
                         });
@@ -1776,6 +1789,12 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasPrincipalKey("TenantId", "Id")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Adoroid.CarService.Domain.Entities.StockReturn", "StockReturn")
+                        .WithMany()
+                        .HasForeignKey("TenantId", "StockReturnId")
+                        .HasPrincipalKey("TenantId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("AccountingTransaction");
 
                     b.Navigation("CashAccount");
@@ -1783,6 +1802,8 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                     b.Navigation("MainService");
 
                     b.Navigation("StockPurchase");
+
+                    b.Navigation("StockReturn");
                 });
 
             modelBuilder.Entity("Adoroid.CarService.Domain.Entities.Company", b =>

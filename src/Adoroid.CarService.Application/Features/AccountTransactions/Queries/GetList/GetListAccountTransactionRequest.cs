@@ -1,6 +1,7 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Dtos.Filters;
 using Adoroid.CarService.Application.Common.Enums;
+using Adoroid.CarService.Domain.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
 using Poseidon.Core.Application.Wrappers;
@@ -54,21 +55,29 @@ public class GetListAccountTransactionRequestHandler(IUnitOfWork unitOfWork)
         var customers = await unitOfWork.Customers.GetCustomerNames(customerIds, cancellationToken);
 
         var mobileUsers = await unitOfWork.MobileUsers.GetUserNames(mobileUserIds, cancellationToken);
+        var supplierIds = transactions.Where(entry => entry.AccountOwnerType == (int)AccountOwnerTypeEnum.Supplier)
+            .Select(entry => entry.AccountOwnerId).Distinct();
+        var suppliers = unitOfWork.Suppliers.GetAll(cancellationToken)
+            .Where(supplier => supplierIds.Contains(supplier.Id)).ToDictionary(supplier => supplier.Id, supplier => supplier.Name);
 
         var dtoItems = transactions.AsEnumerable().Select(t => new AccountTransactionDto
         {
             Id = t.Id,
             AccountOwnerId = t.AccountOwnerId,
             AccountOwnerType = t.AccountOwnerType,
-            OwnerName = t.AccountOwnerType == (int)AccountOwnerTypeEnum.Customer
-                       ? customers.TryGetValue(t.AccountOwnerId, out var cName) ? cName : string.Empty
-                       : mobileUsers.TryGetValue(t.AccountOwnerId, out var mName) ? mName : string.Empty,
+            OwnerName = ((AccountOwnerTypeEnum)t.AccountOwnerType) switch
+            {
+                AccountOwnerTypeEnum.Customer => customers.GetValueOrDefault(t.AccountOwnerId) ?? "",
+                AccountOwnerTypeEnum.Supplier => suppliers.GetValueOrDefault(t.AccountOwnerId) ?? "",
+                _ => mobileUsers.GetValueOrDefault(t.AccountOwnerId) ?? ""
+            },
             Debt = t.Debt,
             Claim = t.Claim,
             Balance = t.Balance,
             TransactionDate = t.TransactionDate,
             Description = t.Description,
             TransactionType = t.TransactionType,
+            ReferenceNumber = t.ReferenceNumber,
             TenantId = t.TenantId
         }).ToList();
 
@@ -77,6 +86,8 @@ public class GetListAccountTransactionRequestHandler(IUnitOfWork unitOfWork)
 
         var result = dtoItems.AsQueryable()
             .OrderByDescending(i => i.TransactionDate)
+            .ThenByDescending(i => i.TransactionType)
+            .ThenByDescending(i => i.Id)
             .ToPaginate(request.MainFilterRequest.PageRequest.PageIndex, request.MainFilterRequest.PageRequest.PageSize);
 
         return Response<Paginate<AccountTransactionDto>>.Success(result);

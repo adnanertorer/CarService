@@ -17,6 +17,39 @@ namespace Adoroid.CarService.Application.Tests.AccountTransactionTests;
 public class HistoricalCashPostingTests
 {
     [Fact]
+    public async Task PieceCartonPurchaseAddsIndividualItemsAndChargesPerCarton()
+    {
+        var user = new CurrentUser(new HttpContextAccessor());
+        var tenantId = Guid.NewGuid();
+        Assert.True(user.TrySetRequestTenant(tenantId));
+        await using var db = CreateContext(user);
+        var supplier = new Supplier { Id = Guid.NewGuid(), Name = "Tedarikçi", ContactName = "Yetkili", PhoneNumber = "5550000000" };
+        var item = new StockItem { Id = Guid.NewGuid(), Name = "Yağ filtresi", Unit = "adet", IsSellable = true };
+        var account = CreateCashAccount(tenantId);
+        supplier.AssignTenant(tenantId);
+        item.AssignTenant(tenantId);
+        db.AddRange(supplier, item, account);
+        await db.SaveChangesAsync();
+
+        var stock = new StockRepository(db, user, user);
+        var input = new StockPurchaseInput(Guid.NewGuid(), supplier.Id, 1m, 20, 500m, account.Id, null,
+            VatRate: StockPurchaseVatRate.TwentyPercent, VatAmount: 200m, SaleUnitPrice: 90m, BoxesPerCarton: 10);
+
+        Assert.NotNull(await stock.ReceivePackagesAsync(item.Id, input with { PackageLitres = 2m }, default));
+        Assert.Null(await stock.ReceivePackagesAsync(item.Id, input, default));
+        Assert.Equal(20m, item.Quantity);
+        Assert.Equal(90m, item.SaleUnitPrice);
+        Assert.Equal(1200m, await db.CashEntries.Select(entry => entry.Amount).SingleAsync());
+        var invoice = await stock.GetPurchaseInvoiceAsync(input.RequestId, default);
+        Assert.NotNull(invoice);
+        Assert.Equal("adet", invoice.Unit);
+        Assert.Equal(20m, invoice.Quantity);
+        Assert.Equal(10, invoice.BoxesPerCarton);
+        Assert.Equal(1000m, invoice.NetAmount);
+        Assert.Equal(1200m, invoice.Total);
+    }
+
+    [Fact]
     public async Task PartialStockReturnsUseOriginalPurchaseAmountsAndDeductOnlyOnce()
     {
         var user = new CurrentUser(new HttpContextAccessor());
@@ -57,6 +90,34 @@ public class HistoricalCashPostingTests
         Assert.Equal(6.67m, invoice.Return.NetAmount);
         Assert.Equal(1.33m, invoice.Return.VatAmount);
         Assert.Equal(12m, await db.CashEntries.Select(entry => entry.Amount).SingleAsync());
+
+        var refund = new StockReturnRefundInput(Guid.NewGuid(), account.Id);
+        Assert.Null(await stock.RefundPurchaseReturnAsync(purchase.RequestId, last.RequestId, refund, default));
+        Assert.Null(await stock.RefundPurchaseReturnAsync(purchase.RequestId, last.RequestId, refund, default));
+        Assert.NotNull(await stock.RefundPurchaseReturnAsync(purchase.RequestId, last.RequestId,
+            refund with { RequestId = Guid.NewGuid() }, default));
+        Assert.Equal(0m, item.Quantity);
+        var cashRefund = await db.CashEntries.SingleAsync(entry => entry.Kind == CashEntryKind.StockReturnRefund);
+        Assert.Equal(8m, cashRefund.Amount);
+        Assert.Equal(last.RequestId, cashRefund.StockReturnId);
+        Assert.Equal(-4m, Assert.Single(await new CashAccountRepository(db, user, user).ListAccountsAsync(default)).Balance);
+
+        var ledger = await db.AccountingTransactions.ToListAsync();
+        Assert.All(ledger, entry =>
+        {
+            Assert.Equal((int)AccountOwnerTypeEnum.Supplier, entry.AccountOwnerType);
+            Assert.Equal(supplier.Id, entry.AccountOwnerId);
+        });
+        var charge = Assert.Single(ledger, entry => entry.TransactionType == (int)SupplierMovementKind.Purchase);
+        Assert.Equal($"MAL-{purchase.RequestId:N}", charge.ReferenceNumber);
+        Assert.Equal(12m, charge.Claim);
+        var supplierPayment = Assert.Single(ledger, entry => entry.TransactionType == (int)SupplierMovementKind.Payment);
+        Assert.Equal(charge.ReferenceNumber, supplierPayment.ReferenceNumber);
+        Assert.Equal(12m, supplierPayment.Debt);
+        var refundMovement = Assert.Single(ledger, entry => entry.Id == cashRefund.AccountingTransactionId);
+        Assert.Equal($"IADE-{last.RequestId:N}", refundMovement.ReferenceNumber);
+        Assert.Equal(4m, refundMovement.Balance);
+        Assert.Equal(2, ledger.Count(entry => entry.TransactionType == (int)SupplierMovementKind.Return));
     }
 
     [Fact]

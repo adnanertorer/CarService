@@ -1,5 +1,6 @@
 using Adoroid.CarService.Application.Common.Abstractions;
 using Adoroid.CarService.Application.Common.Enums;
+using Adoroid.CarService.Domain.Enums;
 using Adoroid.CarService.Application.Features.AccountTransactions.Commands.Create;
 using Adoroid.CarService.Persistence;
 using Adoroid.CarService.Persistence.Repositories;

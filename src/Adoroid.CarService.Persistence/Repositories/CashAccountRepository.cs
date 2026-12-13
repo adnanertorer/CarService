@@ -101,6 +101,8 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
                     (!from.HasValue || entry.OccurredAt >= from) && (!until.HasValue || entry.OccurredAt < until)).Sum(entry => entry.Amount),
                 Expenses = account.Entries.Where(entry => entry.Kind == CashEntryKind.StockPurchase &&
                     (!from.HasValue || entry.OccurredAt >= from) && (!until.HasValue || entry.OccurredAt < until)).Sum(entry => entry.Amount),
+                SupplierRefunds = account.Entries.Where(entry => entry.Kind == CashEntryKind.StockReturnRefund &&
+                    (!from.HasValue || entry.OccurredAt >= from) && (!until.HasValue || entry.OccurredAt < until)).Sum(entry => entry.Amount),
                 Count = account.Entries.Count(entry => (!from.HasValue || entry.OccurredAt >= from) &&
                     (!until.HasValue || entry.OccurredAt < until)),
                 FirstEntry = account.Entries.OrderBy(entry => entry.CreatedAt).ThenBy(entry => entry.Id)
@@ -117,8 +119,8 @@ public sealed class CashAccountRepository(CarServiceDbContext dbContext, ICurren
                 (!until.HasValue || first.OccurredAt < until) ? first.Amount : 0m;
 
             return new CashReportRow(account.Id, account.Name, account.Type, account.Opening, openingEntry,
-                account.Inflows - openingEntry, account.Opening + account.Inflows + account.ServiceIncome - account.Expenses,
-                account.Count, account.Expenses, account.ServiceIncome);
+                account.Inflows - openingEntry, account.Opening + account.Inflows + account.ServiceIncome + account.SupplierRefunds - account.Expenses,
+                account.Count, account.Expenses, account.ServiceIncome, account.SupplierRefunds);
         }).ToList();
         var openingEntryIds = totals.Where(account => account.FirstEntry?.Kind == CashEntryKind.Deposit)
             .Select(account => account.FirstEntry!.Id).ToHashSet();

@@ -24,10 +24,8 @@ public class StockPurchaseConfiguration : IEntityTypeConfiguration<StockPurchase
                 AND "VatAmount" >= 0 AND "VatAmount" <= "PackagePrice" * ("PackageCount" / COALESCE(NULLIF("BoxesPerCarton", 0), 1)))
             """));
         builder.ToTable(table => table.HasCheckConstraint("CK_StockPurchases_Cartons",
-            """
-            "BoxesPerCarton" IS NULL OR ("Unit" = 'litre' AND "BoxesPerCarton" > 0
-                AND "PackageCount" % NULLIF("BoxesPerCarton", 0) = 0)
-            """));
+            "\"BoxesPerCarton\" IS NULL OR ((\"Unit\" = 'litre' OR (\"Unit\" = 'adet' AND \"PackageLitres\" = 1)) " +
+            "AND \"BoxesPerCarton\" > 0 AND \"PackageCount\" % NULLIF(\"BoxesPerCarton\", 0) = 0)"));
         builder.HasOne(purchase => purchase.StockItem).WithMany()
             .HasForeignKey(purchase => new { purchase.TenantId, purchase.StockItemId })
             .HasPrincipalKey(item => new { item.TenantId, item.Id }).OnDelete(DeleteBehavior.Restrict);

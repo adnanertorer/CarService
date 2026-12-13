@@ -2,6 +2,7 @@
 using Adoroid.CarService.Application.Common.Enums;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.AccountTransactions.Dtos;
+using Adoroid.CarService.Domain.Enums;
 using Poseidon.Core.Application.Wrappers;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Core.Application.Contracts;
@@ -40,9 +41,11 @@ public class GetTransactionTotalsQueryHandler(IUnitOfWork unitOfWork) : IRequest
             .Select(g => new
             {
                 TotalDebt = g.Where(i => i.TransactionType == (int)TransactionTypeEnum.Payable
-                                      || i.TransactionType == (int)TransactionTypeEnum.Adjustment)
+                                      || i.TransactionType == (int)TransactionTypeEnum.Adjustment
+                                      || i.AccountOwnerType == (int)AccountOwnerTypeEnum.Supplier)
                              .Sum(i => i.Debt),
-                TotalClaim = g.Where(i => i.TransactionType == (int)TransactionTypeEnum.Receivable)
+                TotalClaim = g.Where(i => i.TransactionType == (int)TransactionTypeEnum.Receivable
+                                       || i.AccountOwnerType == (int)AccountOwnerTypeEnum.Supplier)
                               .Sum(i => i.Claim)
             })
             .FirstOrDefaultAsync(cancellationToken) ?? new { TotalDebt = 0m, TotalClaim = 0m };
