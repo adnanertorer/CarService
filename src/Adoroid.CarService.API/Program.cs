@@ -21,9 +21,9 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Configuration.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
+// CreateBuilder already loads appsettings.json, appsettings.{Environment}.json, user secrets (Development)
+// and environment variables, in that order. Adding the JSON files again here would put them after
+// user secrets and environment variables and override them.
 
 builder.WebHost.UseUrls("http://0.0.0.0:7290");
 

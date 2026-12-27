@@ -99,3 +99,21 @@ Compose network and uses the development credentials from your local configurati
 For DBeaver and other host-side database clients, use `127.0.0.1:55432` and the
 database name and credentials from `.env`. Set `POSTGRES_HOST_PORT` in `.env`
 to choose another host port. Containers connect to PostgreSQL on `postgres-db:5432`.
+
+## Local secrets
+
+Keep passwords, connection strings and signing keys out of `appsettings.Development.json`.
+For local runs they live in .NET user secrets, which are stored outside the repository:
+
+```bash
+cd src/Adoroid.CarService.API
+dotnet user-secrets set "ConnectionStrings:DefaultConnectionString" "Host=localhost;Port=5432;Username=...;Password=...;Database=CarServiceDb;"
+dotnet user-secrets set "TokenOptions:SecurityKey" "<at least 32 random characters>"
+dotnet user-secrets list
+```
+
+Keys that belong in user secrets: `ConnectionStrings:*`, `RabbitMq:Username`, `RabbitMq:Password`,
+`RedisConfig:Password`, `MailConfig:MailPassword`, `ElasticConfig:UserName`, `ElasticConfig:Password`,
+`TokenOptions:SecurityKey` and `MobileTokenOptions:SecurityKey`. User secrets are only loaded in the
+`Development` environment; Docker Compose and other environments read the same keys from environment
+variables (for example `TokenOptions__SecurityKey`), which Compose takes from the local `.env` file.
