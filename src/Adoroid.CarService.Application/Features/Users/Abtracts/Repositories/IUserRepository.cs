@@ -15,6 +15,5 @@ public interface IUserRepository : ITenantRepository<User, Guid, Guid>,
     Task<User?> GetUserByRefreshToken(string refreshToken, CancellationToken cancellationToken = default);
     Task<UserToCompany?> GetUserToCompany(Guid userId, CancellationToken cancellationToken = default);
     Task<User?> GetUserById(Guid userId, CancellationToken cancellationToken = default);
-    Task<User?> GetUserByOtpCodeAsync(string otpCode, CancellationToken cancellationToken = default);
     Task<User?> GetUserWithEmailAddress(string email, CancellationToken cancellationToken = default);
 }

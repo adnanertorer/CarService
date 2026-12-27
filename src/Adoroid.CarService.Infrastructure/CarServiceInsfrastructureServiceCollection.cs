@@ -7,6 +7,7 @@ using Adoroid.CarService.Infrastructure.Caching;
 using Adoroid.CarService.Infrastructure.Mail;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
 
 namespace Adoroid.CarService.Infrastructure;
@@ -17,6 +18,9 @@ public static class CarServiceInsfrastructureServiceCollection
     {
         services.AddScoped<IAesEncryptionHelper, AesEncryptionHelper>();
         services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.Configure<OtpOptions>(configuration.GetSection(OtpOptions.SectionName));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<ITokenHandler, TokenHandler>();
         services.AddScoped<IMobileUserTokenHandler, MobileUserTokenHandler>();
         services.AddScoped<IMailSender, MailSender>();

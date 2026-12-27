@@ -1498,6 +1498,9 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasMaxLength(60)
                         .HasColumnType("character varying(60)");
 
+                    b.Property<bool>("EmailConfirmed")
+                        .HasColumnType("boolean");
+
                     b.Property<bool?>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -1511,9 +1514,18 @@ namespace Adoroid.CarService.Persistence.Migrations.Tenant
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
-                    b.Property<string>("OtpCode")
-                        .HasMaxLength(6)
-                        .HasColumnType("character varying(6)");
+                    b.Property<int>("OtpAttemptCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("OtpCodeHash")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime?>("OtpExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("OtpPurpose")
+                        .HasColumnType("integer");
 
                     b.Property<string>("Password")
                         .IsRequired()

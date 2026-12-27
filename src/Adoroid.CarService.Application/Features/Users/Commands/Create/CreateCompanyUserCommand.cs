@@ -6,6 +6,7 @@ using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Users.Templates;
 using Adoroid.CarService.Domain.Entities;
+using Adoroid.CarService.Domain.Enums;
 using MassTransit;
 using Microsoft.Extensions.Logging;
 using Poseidon.Core.Application.Contracts;
@@ -14,7 +15,7 @@ namespace Adoroid.CarService.Application.Features.Users.Commands.Create;
 
 public record CreateCompanyUserCommand(CreateUserDto CreateUserDto, CreateCompanyDto CreateCompanyDto) : IRequest<Poseidon.Core.Application.Wrappers.Response<UserDto>>;
 
-public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher,
+public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher, IOtpService otpService,
     ILogger<CreateCompanyUserCommandHandler> logger, IPublishEndpoint publishEndpoint) : IRequestHandler<CreateCompanyUserCommand, Poseidon.Core.Application.Wrappers.Response<UserDto>>
 {
     public async Task<Poseidon.Core.Application.Wrappers.Response<UserDto>> Handle(CreateCompanyUserCommand request, CancellationToken cancellationToken)
@@ -40,7 +41,6 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHa
         };
 
         var hashedPassword = passwordHasher.Hash(request.CreateUserDto.Password);
-        string otpCode = new Random().Next(100000, 999999).ToString();
         var user = new User
         {
             Id = Guid.NewGuid(),
@@ -49,9 +49,10 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHa
             Email = request.CreateUserDto.Email,
             Password = hashedPassword,
             PhoneNumber = request.CreateUserDto.PhoneNumber,
-            OtpCode = otpCode,
-            IsActive = true
+            IsActive = true,
+            EmailConfirmed = false
         };
+        var otpCode = otpService.Issue(user, OtpPurpose.EmailVerification);
 
         var entity = new UserToCompany
         {
@@ -66,23 +67,15 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHa
 
         logger.LogInformation("Company and owner created for tenant {TenantId} with user {UserId}.", company.Id, user.Id);
 
-       /* var mailBody = MailTemplates.GetVerificationEmailTemplate;
-        mailBody = mailBody.Replace("{{OTP_CODE}}", otpCode)
-            .Replace("{{ACTION_URL}}", "https://app.fixybear.com/opt-approve")
-            .Replace("{{SUPPORT_EMAIL}}", "info@fixybear.com")
-            .Replace("{{CURRENT_YEAR}}", DateTime.UtcNow.Year.ToString())
-            .Replace("{{PRIVACY_URL}}", "https://fixybear.com/privacy");
-
-        var emailText = new SendMailRequest(new Common.Dtos.MailModel
+        try
         {
-            Body = mailBody,
-            IsBodyHtml = true,
-            Recipient = request.CreateUserDto.Email,
-            SenderDisplayName = "FixyBear",
-            Subject = "FixyBear Kayıt"
-        }); 
-
-        await publishEndpoint.Publish(emailText, cancellationToken); */
+            await publishEndpoint.Publish(VerificationEmail.Create(user.Email, otpCode), cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            // The account is already saved; the user can ask for a new code from the resend endpoint.
+            logger.LogError(ex, "Doğrulama e-postası kuyruğa eklenemedi. UserId: {UserId}", user.Id);
+        }
 
         return Poseidon.Core.Application.Wrappers.Response<UserDto>.Success(new UserDto
         {
@@ -92,6 +85,6 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHa
             Surname = user.Surname,
             Email = user.Email,
             PhoneNumber = user.PhoneNumber
-        });
+        }, BusinessExceptionMessages.RegistrationVerificationSent);
     }
 }

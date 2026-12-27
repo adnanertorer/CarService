@@ -1,7 +1,9 @@
 ﻿using Adoroid.CarService.Application.Common.Abstractions;
+using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Records;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
 using Adoroid.CarService.Application.Features.Users.Templates;
+using Adoroid.CarService.Domain.Enums;
 using MassTransit;
 using Microsoft.Extensions.Logging;
 using Poseidon.Core.Application.Contracts;
@@ -10,23 +12,24 @@ namespace Adoroid.CarService.Application.Features.Users.Queries.ResetPassword;
 
 public record ResetPasswordRequestQuery(string Email) : IRequest<Poseidon.Core.Application.Wrappers.Response<bool>>;
 
-public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IPublishEndpoint publishEndpoint, ILogger<ResetPasswordRequestQueryHandler> logger) : IRequestHandler<ResetPasswordRequestQuery, Poseidon.Core.Application.Wrappers.Response<bool>>
+public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IOtpService otpService, IPublishEndpoint publishEndpoint, ILogger<ResetPasswordRequestQueryHandler> logger) : IRequestHandler<ResetPasswordRequestQuery, Poseidon.Core.Application.Wrappers.Response<bool>>
 {
     public async Task<Poseidon.Core.Application.Wrappers.Response<bool>> Handle(ResetPasswordRequestQuery request, CancellationToken cancellationToken)
     {
         var user = await unitOfWork.Users.GetUserWithEmailAddress(request.Email, cancellationToken);
 
+        // Answer the same way whether or not the account exists, so this endpoint can't be used to find registered e-mails.
         if (user is null)
         {
-            return Poseidon.Core.Application.Wrappers.Response<bool>.Fail(BusinessExceptionMessages.UserNotFound);
+            logger.LogInformation("Kayıtlı olmayan bir e-posta adresi için parola sıfırlama talebi alındı.");
+            return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.PasswordResetRequested);
         }
 
-        string otpCode = new Random().Next(100000, 999999).ToString();
-        user.OtpCode = otpCode;
+        var otpCode = otpService.Issue(user, OtpPurpose.PasswordReset);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        logger.LogInformation("Parola sıfırlama talebi için OTP kodu oluşturuldu: {OtpCode} for User ID: {UserId}", otpCode, user.Id);
+        logger.LogInformation("Parola sıfırlama kodu oluşturuldu. UserId: {UserId}", user.Id);
 
         var mailBody = MailTemplates.GetPasswordResetEmailTemplate;
         mailBody = mailBody.Replace("{{OTP_CODE}}", otpCode)
@@ -46,6 +49,6 @@ public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IPublishEn
 
         await publishEndpoint.Publish(emailText, cancellationToken);
 
-        return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, "Parola sıfırlama talebi başarıyla gönderildi.");
+        return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.PasswordResetRequested);
     }
 }

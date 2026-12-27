@@ -14,6 +14,13 @@ public static class BusinessExceptionMessages
     public const string OtpRequired = "OTP doğrulaması gereklidir.";
     public const string OtpInvalid = "Geçersiz OTP kodu.";
     public const string OtpExpired = "OTP kodu süresi dolmuş.";
+    public const string OtpTooManyAttempts = "Çok fazla hatalı deneme yapıldı. Lütfen yeni bir kod isteyin.";
+    public const string OtpFormatInvalid = "Doğrulama kodu 6 haneli bir sayı olmalıdır.";
+    public const string PasswordResetRequested = "Bu e-posta adresiyle kayıtlı bir hesap varsa parola sıfırlama kodu gönderildi.";
+    public const string PasswordResetSucceeded = "Parola başarıyla sıfırlandı.";
+    public const string EmailNotConfirmed = "E-posta adresiniz doğrulanmamış. Lütfen e-postanıza gönderilen doğrulama kodunu girin.";
+    public const string RegistrationVerificationSent = "Kayıt oluşturuldu. Hesabınızı etkinleştirmek için e-postanıza gönderilen doğrulama kodunu girin.";
+    public const string VerificationCodeResent = "Bu e-posta adresiyle doğrulanmamış bir hesap varsa yeni doğrulama kodu gönderildi.";
     public const string OtpAlreadySent = "OTP kodu zaten gönderildi. Lütfen bekleyin ve tekrar deneyin.";
     public const string OtpNotSent = "OTP kodu gönderilemedi. Lütfen tekrar deneyin.";
     public const string OtpLimitExceeded = "OTP gönderim limiti aşıldı. Lütfen daha sonra tekrar deneyin.";

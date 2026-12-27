@@ -56,12 +56,6 @@ public class UserRepository(CarServiceDbContext dbContext, ICurrentUserProvider<
            .FirstOrDefaultAsync(i => i.Id == userId, cancellationToken);
     }
 
-    public async Task<User?> GetUserByOtpCodeAsync(string otpCode, CancellationToken cancellationToken = default)
-    {
-        return await Query()
-            .FirstOrDefaultAsync(i => i.OtpCode == otpCode, cancellationToken);
-    }
-
     public async Task<User?> GetUserWithEmailAddress(string email, CancellationToken cancellationToken = default)
     {
         return await Query()

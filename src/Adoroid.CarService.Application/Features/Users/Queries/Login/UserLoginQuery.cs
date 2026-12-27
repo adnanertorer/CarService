@@ -30,6 +30,9 @@ public class UserLoginQueryHandler(IUnitOfWork unitOfWork, ITokenHandler tokenHa
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
+        if (!user.EmailConfirmed)
+            return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.EmailNotConfirmed);
+
         var membership = await unitOfWork.Users.GetUserToCompany(user.Id, cancellationToken);
         if (membership is null)
             return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);

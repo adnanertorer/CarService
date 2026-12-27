@@ -1,6 +1,7 @@
 ﻿using Adoroid.CarService.API.Extensions;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.Users.Commands.Create;
+using Adoroid.CarService.Application.Features.Users.Commands.ResendVerificationCode;
 using Adoroid.CarService.Application.Features.Users.Commands.Update;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.Queries.GetRefreshToken;
@@ -35,6 +36,12 @@ public static class UserEndpointsMap
         }).RequireAuthorization();
 
         builder.MapPost(apiPath + "/approve-otpcode", async(ApproveOtpCodeCommand request, IMediator mediator, CancellationToken cancellationToken) =>
+        {
+            var result = await mediator.Send(request, cancellationToken);
+            return result.ToResult();
+        }).WithTenantHeader();
+
+        builder.MapPost(apiPath + "/resend-verification-code", async (ResendVerificationCodeCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
