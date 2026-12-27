@@ -8,7 +8,7 @@ public interface IUserRepository : ITenantRepository<User, Guid, Guid>,
     IAsyncTenantRepository<User, Guid, Guid>
 {
     Task<User?> Create(string name, string surname, string email, string password, string phoneNumber, CancellationToken cancellationToken = default);
-    Task<User?> GetUserWithEmailAndPassword(string email, string password, CancellationToken cancellationToken = default);
+    Task<User?> GetActiveUserWithEmail(string email, CancellationToken cancellationToken = default);
 
     Task<bool> AnyUserWithEmailAndPhonenumber(string email, string phoneNumber, CancellationToken cancellationToken = default);
     Task<AccesTokenDto> AccessTokenByRefreshToken(string refreshToken, CancellationToken cancellationToken = default);

@@ -4,6 +4,10 @@ using System.Text;
 
 namespace Adoroid.CarService.Infrastructure.Auth;
 
+/// <summary>
+/// Legacy password encryption. Only used by <see cref="Pbkdf2PasswordHasher"/> to verify passwords stored
+/// before hashing was introduced. Do not use it to store new passwords.
+/// </summary>
 public class AesEncryptionHelper : IAesEncryptionHelper
 {
     private static readonly string key = "1234567890123456"; 

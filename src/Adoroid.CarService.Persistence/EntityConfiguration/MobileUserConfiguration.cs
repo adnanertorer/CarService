@@ -11,7 +11,7 @@ public class MobileUserConfiguration : IEntityTypeConfiguration<MobileUser>
         builder.HasKey(b => b.Id);
         builder.Property(b => b.Name).IsRequired().HasMaxLength(50);
         builder.Property(b => b.Surname).IsRequired().HasMaxLength(50);
-        builder.Property(b => b.Password).IsRequired().HasMaxLength(50);
+        builder.Property(b => b.Password).IsRequired().HasMaxLength(256);
         builder.Property(b => b.Email).IsRequired().HasMaxLength(60);
         builder.Property(b => b.PhoneNumber).IsRequired().HasMaxLength(20);
         builder.Property(b => b.RefreshToken).HasMaxLength(150);

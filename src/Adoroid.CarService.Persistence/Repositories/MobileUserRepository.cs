@@ -26,11 +26,11 @@ public class MobileUserRepository(CarServiceDbContext dbContext, ICurrentUserPro
         return await query.FirstOrDefaultAsync(i => i.RefreshToken == refreshToken, cancellationToken);
     }
 
-    public async Task<MobileUser?> GetByUsernamePasswordAsync(string username, string password, bool asNoTracking = true, CancellationToken cancellationToken = default)
+    public async Task<MobileUser?> GetByEmailAsync(string email, bool asNoTracking = true, CancellationToken cancellationToken = default)
     {
         var query = BuildQuery(include: null, withDeleted: false, enableTracking: !asNoTracking);
 
-        return await query.FirstOrDefaultAsync(i => i.Email == username && i.Password == password, cancellationToken);
+        return await query.FirstOrDefaultAsync(i => i.Email == email, cancellationToken);
     }
 
     public async Task<string> GetNameById(Guid id, CancellationToken cancellationToken = default)

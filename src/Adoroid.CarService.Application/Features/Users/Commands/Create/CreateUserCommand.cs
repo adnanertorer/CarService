@@ -11,7 +11,7 @@ namespace Adoroid.CarService.Application.Features.Users.Commands.Create;
 public record CreateUserCommand(string Name, string Surname, string Email, string Password, string PhoneNumber) :
     IRequest<Response<UserDto>>;
 
-public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelper aesEncryptionHelper) :
+public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher) :
     IRequestHandler<CreateUserCommand, Response<UserDto>>
 {
     public async Task<Response<UserDto>> Handle(CreateUserCommand request, CancellationToken cancellationToken)
@@ -21,13 +21,13 @@ public class CreateUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelp
         if (userExist )
             return Response<UserDto>.Fail(BusinessExceptionMessages.UserAlreadyExists);
 
-        var encryptedPassword = aesEncryptionHelper.Encrypt(request.Password);
+        var hashedPassword = passwordHasher.Hash(request.Password);
         var user = new User
         {
             Name = request.Name,
             Surname = request.Surname,
             Email = request.Email,
-            Password = encryptedPassword,
+            Password = hashedPassword,
             PhoneNumber = request.PhoneNumber
         };
 

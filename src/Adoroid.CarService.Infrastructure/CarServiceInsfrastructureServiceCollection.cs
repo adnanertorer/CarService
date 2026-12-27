@@ -16,6 +16,7 @@ public static class CarServiceInsfrastructureServiceCollection
     public static IServiceCollection AddCarServiceInsfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<IAesEncryptionHelper, AesEncryptionHelper>();
+        services.AddScoped<IPasswordHasher, Pbkdf2PasswordHasher>();
         services.AddScoped<ITokenHandler, TokenHandler>();
         services.AddScoped<IMobileUserTokenHandler, MobileUserTokenHandler>();
         services.AddScoped<IMailSender, MailSender>();

@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Adoroid.CarService.Application\Adoroid.CarService.Application.csproj" />
     <ProjectReference Include="..\Adoroid.CarService.Persistence\Adoroid.CarService.Persistence.csproj" />
+    <ProjectReference Include="..\Adoroid.CarService.Infrastructure\Adoroid.CarService.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>

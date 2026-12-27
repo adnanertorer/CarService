@@ -3,6 +3,7 @@ using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
 using Adoroid.CarService.Application.Features.Users.Dtos;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
+using Adoroid.CarService.Domain.Enums;
 using Poseidon.Core.Application.Wrappers;
 using Poseidon.Core.Application.Contracts;
 
@@ -10,16 +11,24 @@ namespace Adoroid.CarService.Application.Features.Users.Queries.Login;
 
 public record UserLoginQuery(string Email, string Password) : IRequest<Response<AccesTokenDto>>;
 
-public class UserLoginQueryHandler(IUnitOfWork unitOfWork, ITokenHandler tokenHandler, IAesEncryptionHelper aesEncryptionHelper) : IRequestHandler<UserLoginQuery, Response<AccesTokenDto>>
+public class UserLoginQueryHandler(IUnitOfWork unitOfWork, ITokenHandler tokenHandler, IPasswordHasher passwordHasher) : IRequestHandler<UserLoginQuery, Response<AccesTokenDto>>
 {
     public async Task<Response<AccesTokenDto>> Handle(UserLoginQuery request, CancellationToken cancellationToken)
     {
-        var encryptedPassword = aesEncryptionHelper.Encrypt(request.Password);
-        var user = await unitOfWork.Users
-            .GetUserWithEmailAndPassword(request.Email, encryptedPassword, cancellationToken);
+        var user = await unitOfWork.Users.GetActiveUserWithEmail(request.Email, cancellationToken);
 
         if (user is null)
             return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
+
+        var verification = passwordHasher.Verify(user.Password, request.Password);
+        if (verification == PasswordVerificationResult.Failed)
+            return Response<AccesTokenDto>.Fail(BusinessExceptionMessages.InvalidCredentials);
+
+        if (verification == PasswordVerificationResult.SuccessRehashNeeded)
+        {
+            user.Password = passwordHasher.Hash(request.Password);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
 
         var membership = await unitOfWork.Users.GetUserToCompany(user.Id, cancellationToken);
         if (membership is null)

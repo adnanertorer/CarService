@@ -2,13 +2,14 @@
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Extensions;
 using Adoroid.CarService.Application.Features.Users.ExceptionMessages;
+using Adoroid.CarService.Domain.Enums;
 using Poseidon.Core.Application.Contracts;
 
 namespace Adoroid.CarService.Application.Features.Users.Commands.Update;
 
 public record ChangePasswordCommand(string OldPassword, string NewPassword) : IRequest<Poseidon.Core.Application.Wrappers.Response<bool>>;
 
-public class ChangePasswordCommandHandler(ICurrentUser currentUser, IUnitOfWork unitOfWork, IAesEncryptionHelper aesEncryptionHelper) : IRequestHandler<ChangePasswordCommand, Poseidon.Core.Application.Wrappers.Response<bool>>
+public class ChangePasswordCommandHandler(ICurrentUser currentUser, IUnitOfWork unitOfWork, IPasswordHasher passwordHasher) : IRequestHandler<ChangePasswordCommand, Poseidon.Core.Application.Wrappers.Response<bool>>
 {
     public async Task<Poseidon.Core.Application.Wrappers.Response<bool>> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
@@ -20,15 +21,12 @@ public class ChangePasswordCommandHandler(ICurrentUser currentUser, IUnitOfWork 
             return Poseidon.Core.Application.Wrappers.Response<bool>.Fail(BusinessExceptionMessages.UserNotFound);
         }
 
-        var encyriptedOldPassword = aesEncryptionHelper.Encrypt(request.OldPassword);
-
-        if(user.Password != encyriptedOldPassword)
+        if (passwordHasher.Verify(user.Password, request.OldPassword) == PasswordVerificationResult.Failed)
         {
             return Poseidon.Core.Application.Wrappers.Response<bool>.Fail(BusinessExceptionMessages.OldPasswordIsIncorrect);
         }
 
-        var newPassordEncyripted = aesEncryptionHelper.Encrypt(request.NewPassword);
-        user.Password = newPassordEncyripted;
+        user.Password = passwordHasher.Hash(request.NewPassword);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

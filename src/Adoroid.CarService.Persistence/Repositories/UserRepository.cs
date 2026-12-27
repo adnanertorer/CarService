@@ -38,11 +38,10 @@ public class UserRepository(CarServiceDbContext dbContext, ICurrentUserProvider<
             .FirstOrDefaultAsync(i => i.UserId == userId, cancellationToken);
     }
 
-    public async Task<User?> GetUserWithEmailAndPassword(string email, string password, CancellationToken cancellationToken = default)
+    public async Task<User?> GetActiveUserWithEmail(string email, CancellationToken cancellationToken = default)
     {
         return await Query()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(i => i.Email == email && i.Password == password && i.IsActive == true, cancellationToken);
+            .FirstOrDefaultAsync(i => i.Email == email && i.IsActive == true, cancellationToken);
     }
 
     public async Task<bool> AnyUserWithEmailAndPhonenumber(string email, string phoneNumber, CancellationToken cancellationToken = default)

@@ -14,7 +14,7 @@ namespace Adoroid.CarService.Application.Features.Users.Commands.Create;
 
 public record CreateCompanyUserCommand(CreateUserDto CreateUserDto, CreateCompanyDto CreateCompanyDto) : IRequest<Poseidon.Core.Application.Wrappers.Response<UserDto>>;
 
-public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelper aesEncryptionHelper,
+public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher,
     ILogger<CreateCompanyUserCommandHandler> logger, IPublishEndpoint publishEndpoint) : IRequestHandler<CreateCompanyUserCommand, Poseidon.Core.Application.Wrappers.Response<UserDto>>
 {
     public async Task<Poseidon.Core.Application.Wrappers.Response<UserDto>> Handle(CreateCompanyUserCommand request, CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
             TaxOffice = request.CreateCompanyDto.TaxOffice
         };
 
-        var encryptedPassword = aesEncryptionHelper.Encrypt(request.CreateUserDto.Password);
+        var hashedPassword = passwordHasher.Hash(request.CreateUserDto.Password);
         string otpCode = new Random().Next(100000, 999999).ToString();
         var user = new User
         {
@@ -47,7 +47,7 @@ public class CreateCompanyUserCommandHandler(IUnitOfWork unitOfWork, IAesEncrypt
             Name = request.CreateUserDto.Name,
             Surname = request.CreateUserDto.Surname,
             Email = request.CreateUserDto.Email,
-            Password = encryptedPassword,
+            Password = hashedPassword,
             PhoneNumber = request.CreateUserDto.PhoneNumber,
             OtpCode = otpCode,
             IsActive = true

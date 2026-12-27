@@ -12,7 +12,7 @@ public record CreateMobilUserCommand(string Name, string Surname, string Email, 
     string? Address) 
     : IRequest<Response<MobileUserDto>>;
 
-public class CreateMobilUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptionHelper aesEncryptionHelper)
+public class CreateMobilUserCommandHandler(IUnitOfWork unitOfWork, IPasswordHasher passwordHasher)
     : IRequestHandler<CreateMobilUserCommand, Response<MobileUserDto>>
 {
     public async Task<Response<MobileUserDto>> Handle(CreateMobilUserCommand request, CancellationToken cancellationToken)
@@ -22,13 +22,13 @@ public class CreateMobilUserCommandHandler(IUnitOfWork unitOfWork, IAesEncryptio
         if (isExist)
             return Response<MobileUserDto>.Fail(BusinessExceptionMessages.UserAlreadyExists);
 
-        var encryptedPassword = aesEncryptionHelper.Encrypt(request.Password);
+        var hashedPassword = passwordHasher.Hash(request.Password);
         var user = new MobileUser
         {
             Name = request.Name,
             Surname = request.Surname,
             Email = request.Email,
-            Password = encryptedPassword,
+            Password = hashedPassword,
             PhoneNumber = request.PhoneNumber,
             CityId = request.CityId,
             DistrictId = request.DistrictId,
