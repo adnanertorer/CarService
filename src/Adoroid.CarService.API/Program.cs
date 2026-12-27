@@ -1,4 +1,5 @@
 using Adoroid.CarService.API.Endpoints;
+using Adoroid.CarService.API.Extensions;
 using Adoroid.CarService.Application;
 using Adoroid.CarService.API.VehicleCatalog;
 using Adoroid.CarService.Application.Features.Users.Consumers;
@@ -180,12 +181,17 @@ builder.Services.AddSwaggerGen(setup =>
 
 builder.Services.AddAuthorization();
 
+builder.Services.AddCarServiceForwardedHeaders(builder.Configuration);
+builder.Services.AddCarServiceRateLimiting(builder.Configuration);
+
 builder.Services.AddLoggingAndMonitoring(builder);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 app.UseSerilogRequestLogging();
 
@@ -238,6 +244,8 @@ app.UseMiddleware<ExceptionMiddleware>();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
+// After authentication so the global limit can be counted per signed-in user.
+app.UseRateLimiter();
 app.UseAuthorization();
 
 app.Run();

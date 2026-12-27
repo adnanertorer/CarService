@@ -22,6 +22,12 @@ public class ResendVerificationCodeCommandHandler(IUnitOfWork unitOfWork, IOtpSe
         if (user is null || user.EmailConfirmed)
             return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.VerificationCodeResent);
 
+        if (!otpService.CanIssue(user, OtpPurpose.EmailVerification))
+        {
+            logger.LogInformation("Doğrulama kodu bekleme süresi dolmadan tekrar istendi. UserId: {UserId}", user.Id);
+            return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.VerificationCodeResent);
+        }
+
         var otpCode = otpService.Issue(user, OtpPurpose.EmailVerification);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

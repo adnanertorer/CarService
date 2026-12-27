@@ -12,9 +12,12 @@ public static class MobileUserEndpointsMap
     private const string apiPath = "/api/mobileuser";
     public static IEndpointRouteBuilder MobileUserEndpoints(this IEndpointRouteBuilder builder)
     {
-        builder.MapPoseidonCommand<MobileUserLoginQuery, MobileUserAccessTokenDto>(apiPath + "/login").WithTenantHeader();
-        builder.MapPoseidonCommand<GetMobileUserAccessTokenByRefreshToken, MobileUserAccessTokenDto>(apiPath + "/refresh").WithTenantHeader();
-        builder.MapPoseidonCommand<CreateMobilUserCommand, MobileUserDto>(apiPath).WithTenantHeader();
+        builder.MapPoseidonCommand<MobileUserLoginQuery, MobileUserAccessTokenDto>(apiPath + "/login").WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.Login);
+        builder.MapPoseidonCommand<GetMobileUserAccessTokenByRefreshToken, MobileUserAccessTokenDto>(apiPath + "/refresh").WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.TokenRefresh);
+        builder.MapPoseidonCommand<CreateMobilUserCommand, MobileUserDto>(apiPath).WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.Registration);
         return builder;
     }
 }

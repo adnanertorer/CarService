@@ -19,7 +19,8 @@ public static class CompanyEndpointsMap
     {
         var schemes = new[] { JwtBearerDefaults.AuthenticationScheme, "MobileUser" };
 
-        builder.MapPoseidonCommand<CreateCompanyCommand, CompanyDto>(apiPath, "POST").WithNewTenant();
+        builder.MapPoseidonCommand<CreateCompanyCommand, CompanyDto>(apiPath, "POST").WithNewTenant()
+            .RequireRateLimiting(RateLimitPolicies.Registration);
         builder.MapPoseidonCommand<UpdateCompanyCommand, CompanyDto>(apiPath, "PUT").RequireAuthorization();
 
         builder.MapDelete(apiPath + "/{id}", async (string id, IMediator mediator, CancellationToken cancellationToken) =>

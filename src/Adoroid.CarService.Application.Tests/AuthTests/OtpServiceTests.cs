@@ -114,6 +114,27 @@ public class OtpServiceTests
         Assert.Equal(OtpVerificationResult.Success, sut.Verify(user, OtpPurpose.PasswordReset, second));
     }
 
+    [Fact]
+    public void CanIssue_BlocksResendDuringCooldown_ForTheSamePurpose()
+    {
+        var sut = CreateSut();
+        var user = new User();
+        sut.Issue(user, OtpPurpose.PasswordReset);
+
+        Assert.False(sut.CanIssue(user, OtpPurpose.PasswordReset));
+        Assert.True(sut.CanIssue(user, OtpPurpose.EmailVerification));
+
+        _time.Now = _time.Now.AddSeconds(_options.ResendCooldownSeconds);
+
+        Assert.True(sut.CanIssue(user, OtpPurpose.PasswordReset));
+    }
+
+    [Fact]
+    public void CanIssue_AllowsANewCode_WhenNoneIsPending()
+    {
+        Assert.True(CreateSut().CanIssue(new User(), OtpPurpose.PasswordReset));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("   ")]

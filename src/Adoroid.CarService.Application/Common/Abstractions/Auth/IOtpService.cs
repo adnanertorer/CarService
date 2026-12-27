@@ -12,6 +12,12 @@ public interface IOtpService
     string Issue(User user, OtpPurpose purpose);
 
     /// <summary>
+    /// False while a code for the same purpose was issued less than the resend cooldown ago,
+    /// so repeated requests can't flood the user's inbox.
+    /// </summary>
+    bool CanIssue(User user, OtpPurpose purpose);
+
+    /// <summary>
     /// Checks <paramref name="code"/> against the user's pending code. Updates the user's OTP state
     /// (failed attempts, clearing on success, expiry or lockout), so the caller must save the user in every case.
     /// </summary>

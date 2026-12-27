@@ -18,16 +18,19 @@ public static class UserEndpointsMap
     private const string apiPath = "/api/user";
     public static IEndpointRouteBuilder UserEndpoints(this IEndpointRouteBuilder builder)
     {
-        builder.MapPoseidonCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login").WithTenantHeader();
-        builder.MapPoseidonCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh").WithTenantHeader();
-        builder.MapPoseidonCommand<CreateUserCommand, UserDto>(apiPath).WithTenantHeader();
+        builder.MapPoseidonCommand<UserLoginQuery, AccesTokenDto>(apiPath+"/login").WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.Login);
+        builder.MapPoseidonCommand<CreateAccessTokenByRefreshTokenQuery, AccesTokenDto>(apiPath+"/refresh").WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.TokenRefresh);
+        builder.MapPoseidonCommand<CreateUserCommand, UserDto>(apiPath).WithTenantHeader()
+            .RequireRateLimiting(RateLimitPolicies.Registration);
 
         builder.MapPost(apiPath + "/create-company-user", async (CreateCompanyUserRequest request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(new CreateCompanyUserCommand(request.User, request.Company), cancellationToken);
             return result.ToResult();
 
-        }).WithNewTenant();
+        }).WithNewTenant().RequireRateLimiting(RateLimitPolicies.Registration);
 
         builder.MapGet(apiPath + "/logout", async (IMediator mediator, CancellationToken cancellationToken) =>
         {
@@ -39,31 +42,31 @@ public static class UserEndpointsMap
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        }).WithTenantHeader();
+        }).WithTenantHeader().RequireRateLimiting(RateLimitPolicies.OtpVerification);
 
         builder.MapPost(apiPath + "/resend-verification-code", async (ResendVerificationCodeCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        }).WithTenantHeader();
+        }).WithTenantHeader().RequireRateLimiting(RateLimitPolicies.EmailSending);
 
         builder.MapPost(apiPath + "/reset-password-request", async (ResetPasswordRequestQuery request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        }).WithTenantHeader();
+        }).WithTenantHeader().RequireRateLimiting(RateLimitPolicies.EmailSending);
 
         builder.MapPost(apiPath + "/approve-reset-password", async (ApproveResetPasswordCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        }).WithTenantHeader();
+        }).WithTenantHeader().RequireRateLimiting(RateLimitPolicies.OtpVerification);
 
         builder.MapPost(apiPath + "/change-password", async (ChangePasswordCommand request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var result = await mediator.Send(request, cancellationToken);
             return result.ToResult();
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireRateLimiting(RateLimitPolicies.Login);
 
         return builder;
     }

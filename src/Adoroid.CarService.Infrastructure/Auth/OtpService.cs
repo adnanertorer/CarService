@@ -32,6 +32,17 @@ public sealed class OtpService(IOptions<OtpOptions> options, TimeProvider timePr
         return code;
     }
 
+    public bool CanIssue(User user, OtpPurpose purpose)
+    {
+        ArgumentNullException.ThrowIfNull(user);
+
+        if (user.OtpCodeHash is null || user.OtpPurpose != purpose || user.OtpExpiresAt is null)
+            return true;
+
+        var issuedAt = user.OtpExpiresAt.Value.AddMinutes(-_options.LifetimeMinutes);
+        return UtcNow() >= issuedAt.AddSeconds(_options.ResendCooldownSeconds);
+    }
+
     public OtpVerificationResult Verify(User user, OtpPurpose purpose, string code)
     {
         ArgumentNullException.ThrowIfNull(user);

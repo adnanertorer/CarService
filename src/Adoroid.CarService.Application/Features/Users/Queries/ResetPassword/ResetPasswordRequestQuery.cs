@@ -25,6 +25,12 @@ public class ResetPasswordRequestQueryHandler(IUnitOfWork unitOfWork, IOtpServic
             return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.PasswordResetRequested);
         }
 
+        if (!otpService.CanIssue(user, OtpPurpose.PasswordReset))
+        {
+            logger.LogInformation("Parola sıfırlama kodu bekleme süresi dolmadan tekrar istendi. UserId: {UserId}", user.Id);
+            return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true, BusinessExceptionMessages.PasswordResetRequested);
+        }
+
         var otpCode = otpService.Issue(user, OtpPurpose.PasswordReset);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
