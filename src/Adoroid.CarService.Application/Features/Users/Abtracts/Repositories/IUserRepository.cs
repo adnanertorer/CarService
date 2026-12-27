@@ -12,7 +12,7 @@ public interface IUserRepository : ITenantRepository<User, Guid, Guid>,
 
     Task<bool> AnyUserWithEmailAndPhonenumber(string email, string phoneNumber, CancellationToken cancellationToken = default);
     Task<AccesTokenDto> AccessTokenByRefreshToken(string refreshToken, CancellationToken cancellationToken = default);
-    Task<User?> GetUserByRefreshToken(string refreshToken, CancellationToken cancellationToken = default);
+    Task<User?> GetUserByRefreshToken(string refreshTokenHash, CancellationToken cancellationToken = default);
     Task<UserToCompany?> GetUserToCompany(Guid userId, CancellationToken cancellationToken = default);
     Task<User?> GetUserById(Guid userId, CancellationToken cancellationToken = default);
     Task<User?> GetUserWithEmailAddress(string email, CancellationToken cancellationToken = default);

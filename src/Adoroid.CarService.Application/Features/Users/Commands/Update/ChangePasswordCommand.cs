@@ -28,6 +28,10 @@ public class ChangePasswordCommandHandler(ICurrentUser currentUser, IUnitOfWork 
 
         user.Password = passwordHasher.Hash(request.NewPassword);
 
+        // Sessions on other devices end once their access token expires.
+        user.RefreshToken = null;
+        user.RefreshTokenExpr = null;
+
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Poseidon.Core.Application.Wrappers.Response<bool>.Success(true);

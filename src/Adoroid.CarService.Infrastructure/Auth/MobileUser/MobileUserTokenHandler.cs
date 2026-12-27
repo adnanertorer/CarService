@@ -1,6 +1,7 @@
 using Adoroid.CarService.Application;
 using Adoroid.CarService.Application.Common.Abstractions.Auth;
 using Adoroid.CarService.Application.Common.Dtos.Auth;
+using Adoroid.CarService.Application.Common.Security;
 using Adoroid.CarService.Application.Features.MobileUsers.Dtos;
 using Adoroid.CarService.Persistence;
 using Poseidon.Core.Application.Wrappers;
@@ -26,6 +27,7 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
     public async Task<Response<MobileUserAccessTokenDto>> CreateAccessToken(MobileUserDto user, CancellationToken cancellationToken)
     {
         var accessTokenExpiration = DateTime.UtcNow.AddMinutes(_tokenOptions.AccessTokenExpiration);
+        var refreshTokenExpiration = DateTime.UtcNow.AddMinutes(_tokenOptions.RefreshTokenExpiration);
         var securityKey = SignHandler.GetSecurityKey(_tokenOptions.SecurityKey);
         var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256Signature);
         var jwtSecurityToken = new JwtSecurityToken(
@@ -38,19 +40,21 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
             Token = token,
             RefreshToken = CreateRefreshToken(),
             Expiration = accessTokenExpiration,
+            RefreshTokenExpiration = refreshTokenExpiration,
             FullName = user.Name + " " + user.Surname,
             UserId = user.Id,
             TenantId = user.TenantId
         };
         user.RefreshToken = accessToken.RefreshToken;
-        user.RefreshTokenEndDate = accessToken.Expiration;
+        user.RefreshTokenEndDate = refreshTokenExpiration;
 
         var userEntity = await _dbContext.MobileUsers.FirstOrDefaultAsync(i => i.Id == user.Id, cancellationToken);
         if(userEntity is null)
             return Response<MobileUserAccessTokenDto>.Fail("User not found");
 
-        userEntity.RefreshToken = accessToken.RefreshToken;
-        userEntity.RefreshTokenExpr = accessToken.Expiration;
+        // Only the hash is stored; a database leak doesn't hand out usable refresh tokens.
+        userEntity.RefreshToken = RefreshTokenHasher.Hash(accessToken.RefreshToken);
+        userEntity.RefreshTokenExpr = refreshTokenExpiration;
 
         _dbContext.Entry(userEntity).State = Microsoft.EntityFrameworkCore.EntityState.Modified;
         _dbContext.MobileUsers.Update(userEntity);
@@ -61,41 +65,7 @@ public class MobileUserTokenHandler : IMobileUserTokenHandler
 
     private static string CreateRefreshToken()
     {
-        var numberByte = new byte[32];
-        using var rnd = RandomNumberGenerator.Create();
-        rnd.GetBytes(numberByte);
-        return Convert.ToBase64String(numberByte);
-    }
-
-    public Response<MobileUserAccessTokenDto> ReturnAccessToken(MobileUserDto user)
-    {
-        if (user.RefreshTokenEndDate == null || user.RefreshToken is null)
-        {
-            return Response<MobileUserAccessTokenDto>.Fail("Refresh token end date or token is null");
-        }
-
-        var accessTokenExpiration = user.RefreshTokenEndDate.Value;
-        var securityKey = SignHandler.GetSecurityKey(_tokenOptions.SecurityKey);
-
-        var signingCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256Signature);
-
-        var jwtSecurityToken = new JwtSecurityToken(
-            issuer: _tokenOptions.Issuer, audience: _tokenOptions.Audience, expires: accessTokenExpiration,
-            notBefore: DateTime.UtcNow, signingCredentials: signingCredentials, claims: GetClaims(user));
-
-        var handler = new JwtSecurityTokenHandler();
-        var token = handler.WriteToken(jwtSecurityToken);
-
-        var accessToken = new MobileUserAccessTokenDto
-        {
-            Token = token,
-            RefreshToken = user.RefreshToken!,
-            Expiration = accessTokenExpiration,
-            FullName = user.Name + " " + user.Surname,
-            UserId = user.Id,
-            TenantId = user.TenantId
-        };
-        return Response<MobileUserAccessTokenDto>.Success(accessToken);
+        return Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
     }
 
     private static List<Claim> GetClaims(MobileUserDto user)

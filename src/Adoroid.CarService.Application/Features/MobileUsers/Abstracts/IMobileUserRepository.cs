@@ -9,7 +9,7 @@ public interface IMobileUserRepository : ITenantRepository<MobileUser, Guid, Gui
     Task<string> GetNameById(Guid id, CancellationToken cancellationToken = default);
     Task<bool> IsExistByEmail(string email, CancellationToken cancellationToken = default);
     Task<MobileUser?> GetByIdAsync(Guid id, bool asNoTracking = true, CancellationToken cancellationToken = default);
-    Task<MobileUser?> GetByRefreshTokenAsync(string refreshToken, bool asNoTracking = true, CancellationToken cancellationToken = default);
+    Task<MobileUser?> GetByRefreshTokenAsync(string refreshTokenHash, bool asNoTracking = true, CancellationToken cancellationToken = default);
     Task<MobileUser?> GetByEmailAsync(string email, bool asNoTracking = true, CancellationToken cancellationToken = default);
     Task<Dictionary<Guid, string>> GetUserNames(List<Guid> guids, CancellationToken cancellationToken);
 }

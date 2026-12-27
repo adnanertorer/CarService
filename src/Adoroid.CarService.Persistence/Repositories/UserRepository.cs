@@ -24,10 +24,10 @@ public class UserRepository(CarServiceDbContext dbContext, ICurrentUserProvider<
         throw new NotImplementedException();
     }
 
-    public async Task<User?> GetUserByRefreshToken(string refreshToken, CancellationToken cancellationToken = default)
+    public async Task<User?> GetUserByRefreshToken(string refreshTokenHash, CancellationToken cancellationToken = default)
     {
         var user = await Query()
-            .FirstOrDefaultAsync(i => i.RefreshToken == refreshToken, cancellationToken);
+            .FirstOrDefaultAsync(i => i.RefreshToken == refreshTokenHash, cancellationToken);
         return user;
     }
 
